@@ -14,8 +14,8 @@ Humans: update **Open Questions** and **Architecture Decisions** when you resolv
 
 ## Current Goal
 
-- API and data layer bootstrapped (Prisma, Postgres, health checks, shared enums).
-- **Next milestone:** Auth vertical slice (register/login/refresh).
+- Web app shell with landing, mock auth, dashboard, clients kanban, and document create/edit UI (mock data).
+- **Next milestone:** Auth vertical slice (register/login/refresh) wired to API.
 
 ---
 
@@ -33,6 +33,7 @@ Humans: update **Open Questions** and **Architecture Decisions** when you resolv
 - [x] **API bootstrap** — Prisma (`apps/api/prisma/`), `User` model + migration, `PrismaModule`, Joi env validation, `HealthModule` (`/health`, `/health/ready`), `apps/api/.env.example`
 - [x] **Local infra** — `docker-compose.yml` (Postgres 16 + Redis 7)
 - [x] **Web API wiring** — `apps/web/lib/env.ts`, `NEXT_PUBLIC_API_URL` in `.env.example`
+- [x] **Web UI shell (mock data)** — Landing (`/`), sign-in/sign-up → `/dashboard`, bento dashboard layout, clients + kanban, per-type document fields, split editor + preview, settings
 
 ---
 
@@ -44,8 +45,8 @@ Humans: update **Open Questions** and **Architecture Decisions** when you resolv
 
 ## Next Up
 
-1. **Web bootstrap** — `apps/web` layout shell, theme tokens from `ui-context.md` (CSS variables / Tailwind), placeholder dashboard route.
-2. **Auth unit (first vertical slice)** — Register/login/refresh per [architecture.md](./architecture.md); `RefreshToken` model + JWT module.
+1. **Auth unit (first vertical slice)** — Register/login/refresh per [architecture.md](./architecture.md); `RefreshToken` model + JWT module; replace mock sign-in redirect.
+2. **Clients & documents API** — Replace `apps/web/lib/mock-data.ts` with REST calls; persist document field snapshots.
 3. **Redis / BullMQ skeleton** — Queue module stub when first async unit (email) starts.
 
 ---
@@ -83,9 +84,9 @@ Humans: update **Open Questions** and **Architecture Decisions** when you resolv
 
 ## Session Notes
 
-**Last updated:** 2026-05-23 (API bootstrap: Prisma, health, docker-compose, `@repo/shared`)
+**Last updated:** 2026-05-23 (Web UI shell: landing, dashboard, clients kanban, document editor with mock data)
 
-**Repository state:** Turborepo with `apps/web`, `apps/api`, `packages/ui`, `packages/shared`. Prisma 6 in `apps/api` with `User` table; health at `GET /health` and `GET /health/ready`. Run Postgres/Redis via `docker compose up -d` from repo root.
+**Repository state:** Turborepo with `apps/web`, `apps/api`, `packages/ui`, `packages/shared`. Web routes: `/`, `/sign-in`, `/sign-up`, `/dashboard/*` (clients, docs create/edit, settings). Distinct field schemas per document type in `apps/web/lib/types.ts` + `document-config.ts`. Mock data in `apps/web/lib/mock-data.ts`. Community UI removed from web (product docs may still mention templates for future API).
 
 **Test locally:**
 
@@ -97,6 +98,7 @@ cd apps/api && pnpm exec prisma migrate dev
 pnpm turbo dev --filter=api
 # curl http://localhost:3000/health/ready
 pnpm turbo dev --filter=web
+# Open http://localhost:3001 — Sign up → dashboard → Clients → open Kappy Bara → kanban → click doc to edit
 ```
 
 **Resume prompt (copy for new sessions):**
@@ -117,6 +119,7 @@ Follow docs/ai-workflow-rules.md. Do not skip the verification checklist.
 | [ai-workflow-rules.md](./ai-workflow-rules.md) | How agents must work |
 | [ui-context.md](./ui-context.md) | Design tokens |
 | [agents.md](./agents.md) | Cursor entry point |
+| [setup.md](./setup.md) | Local dev setup and commands |
 
 **After each implementation unit, the agent must:**
 

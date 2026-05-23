@@ -30,7 +30,7 @@ pnpm turbo dev --filter=api
 
 **Requirements:** Node.js **18+** (see root `package.json`; Node **24 LTS** recommended). Package manager: **pnpm** (version in root `packageManager` field).
 
-Before first run, copy env examples when present (`apps/api/.env`, `apps/web/.env.local`) and start local Postgres/Redis if the API needs them — see [`docs/architecture.md`](docs/architecture.md).
+**First-time setup:** follow [`docs/setup.md`](docs/setup.md) (env files, Docker, Prisma migrations, dev commands).
 
 More on Turborepo: [turborepo.dev/docs](https://turbo.build/repo/docs).
 

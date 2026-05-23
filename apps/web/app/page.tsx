@@ -1,148 +1,143 @@
-import type { Link } from '@repo/api';
+import Link from 'next/link';
+
 import { Button } from '@repo/ui/components/ui/button';
-import Image, { type ImageProps } from 'next/image';
 
-import { getApiBaseUrl } from '#lib/env';
-
-import styles from './page.module.css';
-
-type Props = Omit<ImageProps, 'src'> & {
-  srcLight: string;
-  srcDark: string;
-};
-
-const ThemeImage = (props: Props) => {
-  const { srcLight, srcDark, ...rest } = props;
-
+export default function LandingPage() {
   return (
-    <>
-      <Image {...rest} src={srcLight} className="imgLight" />
-      <Image {...rest} src={srcDark} className="imgDark" />
-    </>
-  );
-};
-
-async function getLinks(): Promise<Link[]> {
-  try {
-    const res = await fetch(`${getApiBaseUrl()}/links`, {
-      cache: 'no-store',
-    });
-
-    if (!res.ok) {
-      throw new Error('Failed to fetch links');
-    }
-
-    return res.json();
-  } catch (error) {
-    console.error('Error fetching links:', error);
-    return [];
-  }
-}
-
-export default async function Home() {
-  const links = await getLinks();
-
-  return (
-    <div className={styles.page}>
-      <main className={styles.main}>
-        <ThemeImage
-          className={styles.logo}
-          srcLight="turborepo-dark.svg"
-          srcDark="turborepo-light.svg"
-          alt="Turborepo logo"
-          width={180}
-          height={38}
-          priority
-        />
-        <ol>
-          <li>
-            Get started by editing <code>apps/web/app/page.tsx</code>
-          </li>
-          <li>Save and see your changes instantly.</li>
-        </ol>
-
-        <div className={styles.ctas}>
-          <a
-            className={styles.primary}
-            href="https://vercel.com/new/clone?demo-description=Learn+to+implement+a+monorepo+with+a+two+Next.js+sites+that+has+installed+three+local+packages.&demo-image=%2F%2Fimages.ctfassets.net%2Fe5382hct74si%2F4K8ZISWAzJ8X1504ca0zmC%2F0b21a1c6246add355e55816278ef54bc%2FBasic.png&demo-title=Monorepo+with+Turborepo&demo-url=https%3A%2F%2Fexamples-basic-web.vercel.sh%2F&from=templates&project-name=Monorepo+with+Turborepo&repository-name=monorepo-turborepo&repository-url=https%3A%2F%2Fgithub.com%2Fvercel%2Fturborepo%2Ftree%2Fmain%2Fexamples%2Fbasic&root-directory=apps%2Fdocs&skippable-integrations=1&teamSlug=vercel&utm_source=create-turbo"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className={styles.logo}
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={20}
-              height={20}
-            />
-            Deploy now
+    <div className="min-h-screen bg-[#FAFAF8]">
+      <header className="mx-auto flex max-w-6xl items-center justify-between px-6 py-6 md:px-8 md:py-8">
+        <Link href="/" className="flex items-center gap-2">
+          <span className="flex size-9 items-center justify-center rounded-lg bg-primary font-bold text-primary-foreground">
+            D
+          </span>
+          <span className="text-lg font-bold tracking-tight">Docklance</span>
+        </Link>
+        <nav className="hidden items-center gap-8 text-sm text-muted-foreground md:flex">
+          <a href="#features" className="hover:text-foreground">
+            Features
           </a>
-          <a
-            href="https://turborepo.dev/docs?utm_source"
-            target="_blank"
-            rel="noopener noreferrer"
-            className={styles.secondary}
-          >
-            Read our docs
+          <a href="#documents" className="hover:text-foreground">
+            Documents
           </a>
+          <a href="#reviews" className="hover:text-foreground">
+            Reviews
+          </a>
+        </nav>
+        <div className="flex items-center gap-3">
+          <Button
+            variant="ghost"
+            render={<Link href="/sign-in" />}
+            nativeButton={false}
+          >
+            Sign in
+          </Button>
+          <Button render={<Link href="/sign-up" />} nativeButton={false}>
+            Sign up
+          </Button>
         </div>
+      </header>
 
-        <Button variant="outline" className={styles.secondary}>
-          shadcn Button
-        </Button>
+      <main className="relative overflow-hidden">
+        <div
+          className="pointer-events-none absolute inset-0 opacity-40"
+          style={{
+            backgroundImage:
+              'linear-gradient(to right, #E8E6DF 1px, transparent 1px), linear-gradient(to bottom, #E8E6DF 1px, transparent 1px)',
+            backgroundSize: '48px 48px',
+          }}
+        />
 
-        {links.length > 0 ? (
-          <div className={styles.ctas}>
-            {links.map((link) => (
-              <a
-                key={link.id}
-                href={link.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                title={link.description}
-                className={styles.secondary}
+        <section className="relative mx-auto max-w-4xl px-6 pb-28 pt-20 text-center md:px-8">
+          <div className="mx-auto mb-8 flex size-20 items-center justify-center rounded-2xl bg-primary shadow-[0_8px_24px_rgba(209,201,21,0.35)]">
+            <span className="text-3xl font-bold text-primary-foreground">D</span>
+          </div>
+          <h1 className="text-4xl font-bold tracking-tight sm:text-5xl">
+            Invoices, clients, and reviews in one place
+          </h1>
+          <p className="mx-auto mt-4 max-w-2xl text-lg text-muted-foreground">
+            The freelancer operating system — create invoices, estimates,
+            proposals, and onboarding docs from templates, then send and get
+            paid faster.
+          </p>
+          <div className="mt-10 flex flex-wrap items-center justify-center gap-4">
+            <Button
+              size="lg"
+              render={<Link href="/sign-up" />}
+              nativeButton={false}
+            >
+              Get started free
+            </Button>
+            <Button
+              size="lg"
+              variant="outline"
+              render={<Link href="/sign-in" />}
+              nativeButton={false}
+            >
+              Sign in
+            </Button>
+          </div>
+        </section>
+
+        <section
+          id="features"
+          className="mx-auto grid max-w-6xl gap-6 px-6 pb-20 sm:grid-cols-2 lg:grid-cols-4"
+        >
+          {[
+            {
+              title: 'Client hub',
+              body: 'Kanban view of every doc type per client — invoices, estimates, proposals, and more.',
+            },
+            {
+              title: 'Document templates',
+              body: 'Pre-built structures for each doc type. Fill in your details and preview live.',
+            },
+            {
+              title: 'PDF & email',
+              body: 'Export polished PDFs and send to clients (queue-backed when API is live).',
+            },
+            {
+              title: 'Review embeds',
+              body: 'Collect testimonials and show only approved reviews on your site.',
+            },
+          ].map((card) => (
+            <div
+              key={card.title}
+              className="rounded-2xl border border-border bg-card p-6 shadow-sm"
+            >
+              <h3 className="font-semibold">{card.title}</h3>
+              <p className="mt-2 text-sm text-muted-foreground">{card.body}</p>
+            </div>
+          ))}
+        </section>
+
+        <section
+          id="documents"
+          className="mx-auto max-w-6xl px-6 pb-20"
+        >
+          <h2 className="text-center text-2xl font-bold tracking-tight">
+            Every doc freelancers need
+          </h2>
+          <div className="mt-8 flex flex-wrap justify-center gap-3">
+            {[
+              'Invoices',
+              'Estimates',
+              'Proposals',
+              'Agreements',
+              'Onboarding',
+            ].map((label) => (
+              <span
+                key={label}
+                className="rounded-full border border-border bg-primary/10 px-4 py-2 text-sm font-medium"
               >
-                {link.title}
-              </a>
+                {label}
+              </span>
             ))}
           </div>
-        ) : (
-          <div style={{ color: '#666' }}>
-            No links available. Make sure the NestJS API is running on port
-            3000.
-          </div>
-        )}
+        </section>
       </main>
 
-      <footer className={styles.footer}>
-        <a
-          href="https://vercel.com/templates?search=turborepo&utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/window.svg"
-            alt="Window icon"
-            width={16}
-            height={16}
-          />
-          Examples
-        </a>
-        <a
-          href="https://turborepo.dev?utm_source=create-turbo"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/globe.svg"
-            alt="Globe icon"
-            width={16}
-            height={16}
-          />
-          Go to turborepo.dev →
-        </a>
+      <footer className="border-t border-border py-8 text-center text-sm text-muted-foreground">
+        © {new Date().getFullYear()} Docklance — freelancer OS
       </footer>
     </div>
   );
