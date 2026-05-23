@@ -1,0 +1,32 @@
+---
+description: Docklance entry point — read context docs in order before any work
+alwaysApply: true
+---
+
+# Docklance — read before you code
+
+Full instructions and how to use Cursor: [`docs/agents.md`](../../docs/agents.md).
+
+## Read in order
+
+1. `docs/progress-tracker.md` — resume here; current phase and Next Up
+2. `docs/overview.md` — product, scope, goals
+3. `docs/architecture.md` — stack, boundaries, invariants (never violate)
+4. `docs/ui-context.md` — Bird Flower theme, light/dark, AI violet accents
+5. `docs/code-standards.md` — MVP definition of done
+6. `docs/ai-workflow-rules.md` — one unit at a time, verification checklist
+
+## After each unit
+
+- Update `docs/progress-tracker.md` (Completed, In Progress, Next Up, Session Notes).
+- If architecture or scope changed, update the relevant doc in `docs/` first.
+
+## Hard rules (summary)
+
+- Web (`apps/web`) never uses Prisma or DB/R2/AI secrets.
+- Owned resources: enforce `userId` from JWT in services.
+- Public/embed: only `approved` reviews.
+- Email, PDF, AI: queue-backed in API (BullMQ).
+- Do not edit `components/ui/*` (shadcn) without explicit instruction.
+
+When the user says **resume**, start from `docs/progress-tracker.md` → **Next Up**.

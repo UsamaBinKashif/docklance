@@ -1,0 +1,112 @@
+# Progress Tracker
+
+**Update this file after every meaningful implementation change.**
+
+Agents: read this file first when the user says “resume” or starts a new session. Then read [architecture.md](./architecture.md), [code-standards.md](./code-standards.md), and [ai-workflow-rules.md](./ai-workflow-rules.md).
+
+Humans: update **Open Questions** and **Architecture Decisions** when you resolve or change direction. Agents: update **Completed**, **In Progress**, **Next Up**, and **Session Notes** at the end of each unit.
+
+---
+
+## Current Phase
+
+- **Phase 1 — Monorepo scaffold & UI foundation** (in progress)
+
+## Current Goal
+
+- Finish project documentation and design tokens so implementation can start from a single source of truth.
+- **Next milestone:** Scaffold monorepo (`apps/web`, `apps/api`, `packages/shared`) and verify local dev runs.
+
+---
+
+## Completed
+
+- [x] `docs/overview.md` — product scope, features, in/out of scope, MVP success criteria
+- [x] `docs/architecture.md` — stack, folder boundaries, storage, auth, queues, invariants
+- [x] `docs/code-standards.md` — concrete goals, user flow, features, scope, testable success criteria
+- [x] `docs/ai-workflow-rules.md` — agent rules (spec-driven, scoping, verification checklist)
+- [x] `docs/ui-context.md` — Bird Flower palette, light/dark semantics, typography, radius, AI accents
+- [x] `docs/agents.md` — Cursor entry point (read order, update duties)
+- [x] `.cursor/rules/docklance-entry.mdc` — Cursor always-on rule pointing at `docs/`
+- [x] `README.md` — GitHub project intro + six-file methodology + generation prompts
+
+---
+
+## In Progress
+
+- None.
+
+---
+
+## Next Up
+
+1. **Monorepo scaffold** — Create `apps/web` (Next.js App Router), `apps/api` (NestJS), `packages/shared`; root `package.json` workspace config; TypeScript base config.
+2. **API bootstrap** — `apps/api` health module, env validation, Prisma init under `apps/api/prisma/`, `.env.example`.
+3. **Web bootstrap** — `apps/web` layout shell, theme tokens from `ui-context.md` (CSS variables / Tailwind), placeholder dashboard route.
+4. **Auth unit (first vertical slice)** — User model + register/login/refresh per [architecture.md](./architecture.md).
+
+---
+
+## Open Questions
+
+- **Email provider** — Resend vs SendGrid vs other (architecture lists TBD).
+- **AI provider** — OpenAI vs other; model IDs for proposal/onboarding generation.
+- **PDF renderer** — Puppeteer vs `@react-pdf/renderer` in API worker.
+- **Package manager** — **pnpm 10** + **Turborepo 2.9.x** 
+- **Hosting target** — Vercel + Railway vs single VPS vs other (affects deploy docs).
+- **Review request rules** — Token expiry duration; allow resubmission or one-shot only.
+- **Public slug** — `freelancerSlug` uniqueness and reserved words policy.
+
+---
+
+## Architecture Decisions
+
+| Decision | Choice | Rationale |
+| --- | --- | --- |
+| Repo layout | Monorepo: `apps/web`, `apps/api`, `packages/shared` | Clear boundaries; web never touches DB |
+| Monorepo tooling | pnpm 10 + Turborepo 2.9.x | Cached `dev`/`build`/`lint` from repository root |
+| API style | REST (NestJS) | Public embed/review routes; simpler than GraphQL for MVP |
+| Database | PostgreSQL + Prisma (API only) | Single source of truth; typed access |
+| File storage | Cloudflare R2, presigned uploads | No long-lived credentials in browser |
+| Background work | Redis + BullMQ (`email`, `pdf`, `ai`) | Retries; don’t block HTTP on flaky IO |
+| Auth | JWT access + refresh rotation; httpOnly refresh cookie | Stateless API; stolen refresh mitigated |
+| Tenancy | `userId` from JWT on all owned resources | Service-layer enforcement, not body trust |
+| Public reviews | Opaque token submit; embed/profile **approved only** | Prevents leaking pending/rejected content |
+| Community templates | Clone creates new owned copy | Mutations never alter published original |
+| UI brand | Bird Flower `#D1C915`; AI actions use violet `ai-*` tokens | One brand pop; AI visually distinct |
+| AI keys / secrets | `apps/api` env only; no `NEXT_PUBLIC_*` secrets | Invariant from architecture |
+
+---
+
+## Session Notes
+
+**Last updated:** 2026-05-23 (README restored with six-file methodology + Turborepo commands)
+
+**Repository state:** Turborepo with `apps/web`, `apps/api`, `packages/ui` (@repo/ui). shadcn/ui (base-nova) + Tailwind v4 in `@repo/ui`; Bird Flower primary tokens in `packages/ui/src/styles/globals.css`. Prisma not yet added.
+
+**Resume prompt (copy for new sessions):**
+
+```text
+Read docs/agents.md and docs/progress-tracker.md, then resume Docklance from "Next Up".
+Follow docs/ai-workflow-rules.md. Do not skip the verification checklist.
+```
+
+**Doc index:**
+
+| File | Purpose |
+| --- | --- |
+| [progress-tracker.md](./progress-tracker.md) | This file — live build state |
+| [overview.md](./overview.md) | What the product is |
+| [architecture.md](./architecture.md) | How the system is structured |
+| [code-standards.md](./code-standards.md) | MVP scope and definition of done |
+| [ai-workflow-rules.md](./ai-workflow-rules.md) | How agents must work |
+| [ui-context.md](./ui-context.md) | Design tokens |
+| [agents.md](./agents.md) | Cursor entry point |
+
+**After each implementation unit, the agent must:**
+
+1. Move finished work from **In Progress** → **Completed** (checkbox or bullet with date).
+2. Set **In Progress** to the current unit only.
+3. Advance **Next Up** (pull from backlog or user direction).
+4. Append **Session Notes** with: what shipped, commands to test, blockers, suggested next unit.
+5. Add any new **Open Questions** or **Architecture Decisions** discovered during the unit.
