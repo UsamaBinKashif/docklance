@@ -14,8 +14,8 @@ Humans: update **Open Questions** and **Architecture Decisions** when you resolv
 
 ## Current Goal
 
-- Finish project documentation and design tokens so implementation can start from a single source of truth.
-- **Next milestone:** Scaffold monorepo (`apps/web`, `apps/api`, `packages/shared`) and verify local dev runs.
+- API and data layer bootstrapped (Prisma, Postgres, health checks, shared enums).
+- **Next milestone:** Auth vertical slice (register/login/refresh).
 
 ---
 
@@ -29,6 +29,10 @@ Humans: update **Open Questions** and **Architecture Decisions** when you resolv
 - [x] `docs/agents.md` — Cursor entry point (read order, update duties)
 - [x] `.cursor/rules/docklance-entry.mdc` — Cursor always-on rule pointing at `docs/`
 - [x] `README.md` — GitHub project intro + six-file methodology + generation prompts
+- [x] **Monorepo scaffold** — `apps/web`, `apps/api`, `packages/ui`, `packages/shared`, Turborepo + pnpm workspaces
+- [x] **API bootstrap** — Prisma (`apps/api/prisma/`), `User` model + migration, `PrismaModule`, Joi env validation, `HealthModule` (`/health`, `/health/ready`), `apps/api/.env.example`
+- [x] **Local infra** — `docker-compose.yml` (Postgres 16 + Redis 7)
+- [x] **Web API wiring** — `apps/web/lib/env.ts`, `NEXT_PUBLIC_API_URL` in `.env.example`
 
 ---
 
@@ -40,10 +44,9 @@ Humans: update **Open Questions** and **Architecture Decisions** when you resolv
 
 ## Next Up
 
-1. **Monorepo scaffold** — Create `apps/web` (Next.js App Router), `apps/api` (NestJS), `packages/shared`; root `package.json` workspace config; TypeScript base config.
-2. **API bootstrap** — `apps/api` health module, env validation, Prisma init under `apps/api/prisma/`, `.env.example`.
-3. **Web bootstrap** — `apps/web` layout shell, theme tokens from `ui-context.md` (CSS variables / Tailwind), placeholder dashboard route.
-4. **Auth unit (first vertical slice)** — User model + register/login/refresh per [architecture.md](./architecture.md).
+1. **Web bootstrap** — `apps/web` layout shell, theme tokens from `ui-context.md` (CSS variables / Tailwind), placeholder dashboard route.
+2. **Auth unit (first vertical slice)** — Register/login/refresh per [architecture.md](./architecture.md); `RefreshToken` model + JWT module.
+3. **Redis / BullMQ skeleton** — Queue module stub when first async unit (email) starts.
 
 ---
 
@@ -80,9 +83,21 @@ Humans: update **Open Questions** and **Architecture Decisions** when you resolv
 
 ## Session Notes
 
-**Last updated:** 2026-05-23 (README restored with six-file methodology + Turborepo commands)
+**Last updated:** 2026-05-23 (API bootstrap: Prisma, health, docker-compose, `@repo/shared`)
 
-**Repository state:** Turborepo with `apps/web`, `apps/api`, `packages/ui` (@repo/ui). shadcn/ui (base-nova) + Tailwind v4 in `@repo/ui`; Bird Flower primary tokens in `packages/ui/src/styles/globals.css`. Prisma not yet added.
+**Repository state:** Turborepo with `apps/web`, `apps/api`, `packages/ui`, `packages/shared`. Prisma 6 in `apps/api` with `User` table; health at `GET /health` and `GET /health/ready`. Run Postgres/Redis via `docker compose up -d` from repo root.
+
+**Test locally:**
+
+```bash
+docker compose up -d
+cp apps/api/.env.example apps/api/.env
+cp apps/web/.env.example apps/web/.env.local
+cd apps/api && pnpm exec prisma migrate dev
+pnpm turbo dev --filter=api
+# curl http://localhost:3000/health/ready
+pnpm turbo dev --filter=web
+```
 
 **Resume prompt (copy for new sessions):**
 

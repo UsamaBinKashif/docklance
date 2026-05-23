@@ -2,6 +2,8 @@ import type { Link } from '@repo/api';
 import { Button } from '@repo/ui/components/ui/button';
 import Image, { type ImageProps } from 'next/image';
 
+import { getApiBaseUrl } from '#lib/env';
+
 import styles from './page.module.css';
 
 type Props = Omit<ImageProps, 'src'> & {
@@ -22,7 +24,7 @@ const ThemeImage = (props: Props) => {
 
 async function getLinks(): Promise<Link[]> {
   try {
-    const res = await fetch('http://localhost:3000/links', {
+    const res = await fetch(`${getApiBaseUrl()}/links`, {
       cache: 'no-store',
     });
 
