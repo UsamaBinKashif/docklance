@@ -1,51 +1,62 @@
 import Link from 'next/link';
 
-import { Button } from '@repo/ui/components/ui/button';
+import { StatBars } from '@/components/stat-bars';
 import { MOCK_USER } from '@/lib/mock-data';
 
 export function DashboardHeader({
   title,
   description,
   action,
+  showStats = false,
 }: {
   title: string;
   description?: string;
   action?: React.ReactNode;
+  showStats?: boolean;
 }) {
   return (
-    <header className="shrink-0 border-b border-border/60 bg-card/50 px-6 py-6 backdrop-blur-sm md:px-8 md:py-7">
-      <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
-        <div className="space-y-1">
-          <p className="text-sm text-muted-foreground">
-            Hello, {MOCK_USER.name.split(' ')[0]}!
+    <header className="shrink-0 px-6 pb-4 md:px-10 md:pb-6">
+      <div className="flex flex-col gap-6 lg:flex-row lg:items-start lg:justify-between">
+        <div className="space-y-3">
+          <p className="text-sm font-medium text-ink-muted">
+            Welcome in, {MOCK_USER.name.split(' ')[0]}
           </p>
-          <h1 className="text-2xl font-bold tracking-tight md:text-3xl">
+          <h1 className="text-3xl font-semibold tracking-tight text-ink md:text-4xl">
             {title}
           </h1>
           {description ? (
-            <p className="max-w-xl text-sm leading-relaxed text-muted-foreground md:text-base">
+            <p className="max-w-2xl text-sm leading-relaxed text-ink-muted md:text-[0.9375rem]">
               {description}
             </p>
           ) : null}
+          {showStats ? <StatBars /> : null}
         </div>
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-          <div className="relative flex-1 sm:min-w-[240px]">
-            <input
-              type="search"
-              placeholder="Quick search…"
-              className="h-11 w-full rounded-full border border-border bg-background pl-4 pr-12 text-sm shadow-sm outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
-            />
-            <span className="pointer-events-none absolute right-1.5 top-1.5 flex size-8 items-center justify-center rounded-full bg-foreground text-background">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="size-4">
-                <circle cx="11" cy="11" r="8" />
-                <path d="m21 21-4.3-4.3" />
-              </svg>
-            </span>
-          </div>
-          {action}
-        </div>
+        {action ? (
+          <div className="flex shrink-0 items-start gap-3">{action}</div>
+        ) : null}
       </div>
     </header>
+  );
+}
+
+export function PageToolbar({
+  children,
+  searchPlaceholder = 'Search…',
+}: {
+  children?: React.ReactNode;
+  searchPlaceholder?: string;
+}) {
+  return (
+    <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+      <input
+        type="search"
+        placeholder={searchPlaceholder}
+        className="ui-input max-w-md flex-1"
+      />
+      {children ? (
+        <div className="flex flex-wrap items-center gap-2">{children}</div>
+      ) : null}
+    </div>
   );
 }
 
@@ -59,7 +70,7 @@ export function BackLink({
   return (
     <Link
       href={href}
-      className="mb-6 inline-flex items-center gap-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+      className="mb-6 inline-flex items-center gap-2 text-sm font-medium text-ink-muted transition-colors hover:text-ink"
     >
       <span aria-hidden className="text-lg leading-none">
         ←
@@ -77,13 +88,28 @@ export function PrimaryLinkButton({
   children: React.ReactNode;
 }) {
   return (
-    <Button
-      size="lg"
-      className="rounded-full px-5 shadow-sm"
-      render={<Link href={href} />}
-      nativeButton={false}
+    <Link
+      href={href}
+      className="inline-flex h-11 items-center justify-center rounded-full bg-[#ffd24d] px-6 text-sm font-semibold text-[#3a2d09] shadow-[0_8px_28px_rgba(255,210,77,0.35)] transition-[filter] hover:brightness-105"
     >
       {children}
-    </Button>
+    </Link>
+  );
+}
+
+export function SecondaryLinkButton({
+  href,
+  children,
+}: {
+  href: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <Link
+      href={href}
+      className="ui-pill border border-border/80 bg-card-solid/90 font-semibold text-ink shadow-sm"
+    >
+      {children}
+    </Link>
   );
 }

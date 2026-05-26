@@ -1,1 +1,351 @@
 @import '@repo/ui/globals.css';
+
+@source '../components/**/*.{ts,tsx}';
+@source './**/*.{ts,tsx}';
+
+/* Brand = Bird Flower yellow — use var(--brand) in CSS, not shadcn --accent */
+:root {
+  --canvas: #b4bcc8;
+  --shell-from: #fafaf7;
+  --shell-to: #fff0c2;
+  --shell-mid: #fff8e8;
+  --ink: #1a1a1d;
+  --ink-muted: #8b9099;
+  --on-ink: #ffffff;
+
+  --brand: #ffd24d;
+  --brand-hover: #ffc61a;
+  --brand-foreground: #3a2d09;
+  --brand-soft: rgba(255, 210, 77, 0.45);
+  --brand-muted: rgba(255, 210, 77, 0.22);
+
+  --card-solid: #ffffff;
+  --card-cream: #f9f9f4;
+  --card-dark: #1a1a1d;
+
+  --background: var(--canvas);
+  --foreground: var(--ink);
+  --card: var(--card-solid);
+  --card-foreground: var(--ink);
+  --popover: var(--card-solid);
+  --popover-foreground: var(--ink);
+  --primary: var(--brand);
+  --primary-foreground: var(--brand-foreground);
+  --secondary: #f0f0eb;
+  --secondary-foreground: var(--ink);
+  --muted: #f0f0eb;
+  --muted-foreground: var(--ink-muted);
+  --border: rgba(26, 26, 29, 0.08);
+  --input: rgba(26, 26, 29, 0.06);
+  --ring: var(--brand);
+  --radius: 1rem;
+  --shadow-soft: 0 20px 50px rgba(26, 26, 29, 0.08);
+  --shadow-card: 0 8px 30px rgba(26, 26, 29, 0.06);
+  --shadow-brand: 0 8px 28px rgba(255, 210, 77, 0.4);
+}
+
+html.dark,
+.dark {
+  --canvas: #2e3239;
+  --shell-from: #1c1a16;
+  --shell-mid: #3d3818;
+  --shell-to: #6b5a1a;
+  --ink: #fafaf8;
+  --ink-muted: #a8a399;
+  --on-ink: #3a2d09;
+
+  /* Same vibrant yellow in dark — must read clearly on charcoal */
+  --brand: #ffd24d;
+  --brand-hover: #ffe066;
+  --brand-foreground: #3a2d09;
+  --brand-soft: rgba(255, 210, 77, 0.42);
+  --brand-muted: rgba(255, 210, 77, 0.24);
+
+  --card-solid: #1c1a16;
+  --card-cream: #2e2b26;
+  --card-dark: #0f0e0c;
+
+  --background: var(--canvas);
+  --foreground: var(--ink);
+  --card: var(--card-solid);
+  --card-foreground: var(--ink);
+  --popover: var(--card-solid);
+  --popover-foreground: var(--ink);
+  --primary: var(--brand);
+  --primary-foreground: var(--brand-foreground);
+  --secondary: #2e2b26;
+  --secondary-foreground: var(--ink);
+  --muted: #2e2b26;
+  --muted-foreground: var(--ink-muted);
+  --border: rgba(250, 250, 248, 0.1);
+  --input: rgba(250, 250, 248, 0.08);
+  --ring: var(--brand);
+  --shadow-soft: 0 20px 50px rgba(0, 0, 0, 0.35);
+  --shadow-card: 0 8px 30px rgba(0, 0, 0, 0.25);
+  --shadow-brand: 0 8px 36px rgba(255, 210, 77, 0.35);
+}
+
+@theme inline {
+  --font-sans: var(--font-poppins), ui-sans-serif, system-ui, sans-serif;
+  --color-canvas: var(--canvas);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-brand: var(--brand);
+  --color-brand-foreground: var(--brand-foreground);
+  --color-brand-soft: var(--brand-soft);
+  --color-brand-muted: var(--brand-muted);
+  --color-card-solid: var(--card-solid);
+  --color-card-cream: var(--card-cream);
+  --color-card-dark: var(--card-dark);
+  --color-shell-from: var(--shell-from);
+  --color-shell-to: var(--shell-to);
+  --radius-shell: 2.5rem;
+  --radius-card: 1.5rem;
+  --radius-pill: 9999px;
+}
+
+@layer base {
+  body {
+    background-color: var(--canvas);
+    color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+    font-feature-settings: 'ss01' on, 'cv01' on;
+  }
+
+  h1,
+  h2,
+  h3 {
+    letter-spacing: -0.025em;
+    color: var(--ink);
+  }
+}
+
+@layer components {
+  .docklance-shell {
+    background: linear-gradient(
+      135deg,
+      var(--shell-from) 0%,
+      var(--shell-mid) 40%,
+      var(--shell-to) 100%
+    );
+    box-shadow: var(--shadow-soft);
+  }
+
+  .ui-card {
+    border-radius: var(--radius-card);
+    border: 1px solid color-mix(in srgb, var(--ink) 8%, transparent);
+    background-color: var(--card-solid);
+    box-shadow: var(--shadow-card);
+  }
+
+  .ui-card-cream {
+    border-radius: var(--radius-card);
+    border: 1px solid color-mix(in srgb, var(--ink) 6%, transparent);
+    background-color: var(--card-cream);
+    box-shadow: var(--shadow-card);
+  }
+
+  .ui-card-brand {
+    border-radius: var(--radius-card);
+    border: 1px solid color-mix(in srgb, var(--brand) 50%, transparent);
+    background-color: var(--brand);
+    color: var(--brand-foreground);
+    box-shadow: var(--shadow-brand);
+  }
+
+  .ui-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 9999px;
+    padding: 0.625rem 1.25rem;
+    font-size: 0.875rem;
+    font-weight: 500;
+    transition: all 0.15s ease;
+  }
+
+  .ui-pill-nav {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 9999px;
+    padding: 0.5rem 1rem;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    color: var(--ink-muted);
+    transition: all 0.15s ease;
+  }
+
+  .ui-pill-nav:hover {
+    color: var(--ink);
+  }
+
+  .ui-pill-nav-active {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 9999px;
+    padding: 0.5rem 1rem;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    background-color: var(--brand);
+    color: var(--brand-foreground);
+    box-shadow: var(--shadow-brand);
+  }
+
+  .ui-input {
+    height: 2.75rem;
+    width: 100%;
+    border-radius: 9999px;
+    border: 1px solid color-mix(in srgb, var(--ink) 8%, transparent);
+    background-color: color-mix(in srgb, var(--card-solid) 90%, transparent);
+    padding: 0 1.25rem;
+    font-size: 0.875rem;
+    color: var(--ink);
+    outline: none;
+  }
+
+  .ui-input:focus-visible {
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--brand) 55%, transparent);
+  }
+
+  .ui-input-box {
+    height: 2.75rem;
+    width: 100%;
+    border-radius: 1rem;
+    border: 1px solid color-mix(in srgb, var(--ink) 8%, transparent);
+    background-color: var(--card-solid);
+    padding: 0 1rem;
+    font-size: 0.875rem;
+    color: var(--ink);
+    outline: none;
+  }
+
+  .ui-input-box:focus-visible {
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--brand) 55%, transparent);
+  }
+
+  .ui-textarea {
+    width: 100%;
+    border-radius: 1rem;
+    border: 1px solid color-mix(in srgb, var(--ink) 8%, transparent);
+    background-color: var(--card-solid);
+    padding: 0.75rem 1rem;
+    font-size: 0.875rem;
+    color: var(--ink);
+    outline: none;
+  }
+
+  .ui-textarea:focus-visible {
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--brand) 55%, transparent);
+  }
+
+  .ui-table-row {
+    border-bottom: 1px dashed color-mix(in srgb, var(--ink) 12%, transparent);
+    transition: background-color 0.15s ease;
+  }
+
+  .ui-table-row:hover {
+    background-color: var(--brand-muted);
+  }
+
+  .ui-btn-dark {
+    display: inline-flex;
+    height: 2.75rem;
+    align-items: center;
+    justify-content: center;
+    border-radius: 9999px;
+    background-color: var(--ink);
+    padding: 0 1.5rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--on-ink);
+    box-shadow: var(--shadow-card);
+    transition: opacity 0.15s ease;
+  }
+
+  .ui-btn-brand {
+    display: inline-flex;
+    height: 2.75rem;
+    align-items: center;
+    justify-content: center;
+    border-radius: 9999px;
+    background-color: var(--brand);
+    padding: 0 1.5rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--brand-foreground);
+    box-shadow: var(--shadow-brand);
+    transition: filter 0.15s ease;
+  }
+
+  .ui-btn-brand:hover {
+    filter: brightness(1.05);
+  }
+
+  .stat-bar-track {
+    height: 0.625rem;
+    overflow: hidden;
+    border-radius: 9999px;
+    background-color: color-mix(in srgb, var(--card-solid) 80%, transparent);
+  }
+
+  .stat-bar-fill {
+    height: 100%;
+    border-radius: 9999px;
+    background-color: color-mix(in srgb, var(--ink) 18%, transparent);
+  }
+
+  .stat-bar-fill--brand {
+    background-color: var(--brand);
+    box-shadow: 0 0 14px var(--brand-soft);
+  }
+
+  .badge-brand-soft {
+    background-color: var(--brand-soft);
+    color: var(--brand-foreground);
+  }
+
+  .badge-done {
+    background-color: var(--brand);
+    color: var(--brand-foreground);
+  }
+
+  .kanban-card:hover {
+    border-color: color-mix(in srgb, var(--brand) 35%, transparent);
+    background-color: var(--brand-muted);
+  }
+
+  .badge-muted {
+    background-color: color-mix(in srgb, var(--ink) 10%, transparent);
+    color: var(--ink-muted);
+  }
+}
+
+/* Outside @layer so brand surfaces always win over Tailwind utilities */
+.ui-pill-nav-active,
+a.ui-pill-nav-active {
+  background-color: #ffd24d !important;
+  color: #3a2d09 !important;
+  box-shadow: 0 8px 28px rgba(255, 210, 77, 0.35);
+}
+
+.ui-card-brand {
+  background-color: #ffd24d !important;
+  color: #3a2d09 !important;
+  border: 1px solid rgba(255, 210, 77, 0.5);
+  box-shadow: 0 8px 28px rgba(255, 210, 77, 0.35);
+}
+
+.stat-bar-fill--brand {
+  background-color: #ffd24d !important;
+  box-shadow: 0 0 14px rgba(255, 210, 77, 0.45);
+}
+
+.ui-btn-brand,
+button.ui-btn-brand,
+a.ui-btn-brand {
+  background-color: #ffd24d !important;
+  color: #3a2d09 !important;
+  box-shadow: 0 8px 28px rgba(255, 210, 77, 0.35);
+}

@@ -16,97 +16,91 @@ export default function DashboardPageRoute() {
     <>
       <DashboardHeader
         title="Dashboard"
-        description="Explore activity across clients and documents."
+        description="Explore information and activity about your clients and documents."
+        showStats
       />
       <DashboardPage>
         <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-4">
-          <BentoCardHighlight className="md:col-span-2 xl:col-span-1">
-            <p className="text-sm font-medium opacity-90">Total invoiced</p>
-            <p className="mt-3 text-3xl font-bold tracking-tight">
+          <BentoCardHighlight className="xl:col-span-1">
+            <p className="text-sm font-medium opacity-80">Total invoiced</p>
+            <p className="mt-4 text-4xl font-semibold tracking-tight">
               {formatCurrency(MOCK_METRICS.totalInvoiced)}
             </p>
-            <p className="mt-2 text-xs opacity-80">+12% vs last quarter</p>
+            <p className="mt-3 text-xs opacity-70">+12% vs last quarter</p>
           </BentoCardHighlight>
           <BentoCard>
-            <p className="text-sm font-medium text-muted-foreground">
-              Pending estimates
-            </p>
-            <p className="mt-3 text-3xl font-bold">
+            <p className="text-sm font-medium text-ink-muted">Pending estimates</p>
+            <p className="mt-4 text-4xl font-semibold text-ink">
               {MOCK_METRICS.pendingEstimates}
             </p>
-            <p className="mt-2 text-xs text-muted-foreground">
-              Awaiting client response
-            </p>
+            <p className="mt-3 text-xs text-ink-muted">Awaiting response</p>
           </BentoCard>
           <BentoCard>
-            <p className="text-sm font-medium text-muted-foreground">
-              Active clients
-            </p>
-            <p className="mt-3 text-3xl font-bold">
+            <p className="text-sm font-medium text-ink-muted">Active clients</p>
+            <p className="mt-4 text-4xl font-semibold text-ink">
               {MOCK_METRICS.activeClients}
             </p>
-            <p className="mt-2 text-xs text-muted-foreground">2 new this month</p>
+            <p className="mt-3 text-xs text-ink-muted">2 new this month</p>
           </BentoCard>
           <BentoCard>
-            <p className="text-sm font-medium text-muted-foreground">Drafts</p>
-            <p className="mt-3 text-3xl font-bold">{MOCK_METRICS.draftsCount}</p>
-            <p className="mt-2 text-xs text-muted-foreground">
-              Ready to send
+            <p className="text-sm font-medium text-ink-muted">Drafts</p>
+            <p className="mt-4 text-4xl font-semibold text-ink">
+              {MOCK_METRICS.draftsCount}
             </p>
+            <p className="mt-3 text-xs text-ink-muted">Ready to send</p>
           </BentoCard>
         </div>
 
-        <BentoCard className="mt-6">
-          <div className="mb-6 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <h2 className="text-lg font-semibold">Recent documents</h2>
-              <p className="text-sm text-muted-foreground">
-                Latest updates across all clients
-              </p>
+        <BentoCard className="mt-6 p-0 overflow-hidden">
+          <div className="border-b border-border/60 px-6 py-5 md:px-7">
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <h2 className="text-lg font-semibold text-ink">Recent documents</h2>
+                <p className="text-sm text-ink-muted">
+                  Latest updates across all clients
+                </p>
+              </div>
+              <Link
+                href="/dashboard/docs"
+                className="text-sm font-semibold text-ink hover:underline"
+              >
+                View all →
+              </Link>
             </div>
-            <Link
-              href="/dashboard/docs"
-              className="text-sm font-medium text-primary hover:underline"
-            >
-              View all docs →
-            </Link>
           </div>
-          <div className="overflow-x-auto -mx-2">
+          <div className="overflow-x-auto px-4 md:px-5">
             <table className="w-full min-w-[560px] text-sm">
               <thead>
-                <tr className="border-b border-border text-left text-muted-foreground">
-                  <th className="px-2 pb-3 font-medium">Document</th>
-                  <th className="px-2 pb-3 font-medium">Amount</th>
-                  <th className="px-2 pb-3 font-medium">Status</th>
-                  <th className="px-2 pb-3 font-medium">Updated</th>
+                <tr className="text-left text-ink-muted">
+                  <th className="px-3 py-4 font-medium">Document</th>
+                  <th className="px-3 py-4 font-medium">Amount</th>
+                  <th className="px-3 py-4 font-medium">Status</th>
+                  <th className="px-3 py-4 font-medium">Updated</th>
                 </tr>
               </thead>
               <tbody>
                 {recent.map((doc) => (
-                  <tr
-                    key={doc.id}
-                    className="border-b border-border/60 last:border-0"
-                  >
-                    <td className="px-2 py-4">
+                  <tr key={doc.id} className="ui-table-row">
+                    <td className="px-3 py-4">
                       <Link
                         href={`/dashboard/docs/${doc.id}`}
-                        className="font-medium hover:underline"
+                        className="font-semibold text-ink hover:underline"
                       >
                         {doc.title}
                       </Link>
-                      <p className="mt-0.5 font-mono text-xs text-muted-foreground">
-                        {doc.number}
+                      <p className="mt-0.5 font-mono text-xs text-ink-muted">
+                        {doc.metadata.documentNumber}
                       </p>
                     </td>
-                    <td className="px-2 py-4">
-                      {doc.amount > 0 ? formatCurrency(doc.amount) : '—'}
+                    <td className="px-3 py-4 font-medium text-ink">
+                      {doc.metadata.totalAmount > 0
+                        ? formatCurrency(doc.metadata.totalAmount)
+                        : '—'}
                     </td>
-                    <td className="px-2 py-4">
+                    <td className="px-3 py-4">
                       <StatusBadge status={doc.status} />
                     </td>
-                    <td className="px-2 py-4 text-muted-foreground">
-                      {doc.updatedAt}
-                    </td>
+                    <td className="px-3 py-4 text-ink-muted">{doc.updatedAt}</td>
                   </tr>
                 ))}
               </tbody>

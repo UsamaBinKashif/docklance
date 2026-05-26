@@ -3,7 +3,10 @@
 import Link from 'next/link';
 
 import { StatusBadge } from '@/components/status-badge';
-import { DOCUMENT_TYPE_META } from '@/lib/document-config';
+import {
+  DOCUMENT_TYPE_META,
+  KANBAN_COLUMN_HEADER_CLASS,
+} from '@/lib/document-config';
 import { DocumentType } from '@repo/shared';
 import type { Client, DocumentRecord } from '@/lib/types';
 import { formatCurrency, formatDateRange } from '@/lib/utils';
@@ -31,19 +34,17 @@ export function ClientKanban({
         return (
           <div
             key={type}
-            className="flex w-[300px] shrink-0 flex-col rounded-2xl border border-border/80 bg-card shadow-sm"
+            className="flex w-[300px] shrink-0 flex-col overflow-hidden rounded-[var(--radius-card)] border border-border/80 bg-card-solid shadow-[var(--shadow-card)]"
           >
-            <div
-              className={`rounded-t-2xl border-b px-5 py-4 ${meta.columnClass}`}
-            >
-              <h3 className="text-sm font-semibold">{meta.plural}</h3>
-              <p className="text-xs text-muted-foreground">
+            <div className={`rounded-t-2xl px-5 py-4 ${KANBAN_COLUMN_HEADER_CLASS}`}>
+              <h3 className="text-sm font-semibold text-ink">{meta.plural}</h3>
+              <p className="text-xs text-ink-muted">
                 {columnDocs.length} document{columnDocs.length === 1 ? '' : 's'}
               </p>
             </div>
             <div className="flex flex-1 flex-col gap-3 p-3">
               {columnDocs.length === 0 ? (
-                <p className="px-2 py-6 text-center text-xs text-muted-foreground">
+                <p className="px-2 py-6 text-center text-xs text-ink-muted">
                   No {meta.plural.toLowerCase()} yet
                 </p>
               ) : (
@@ -51,31 +52,34 @@ export function ClientKanban({
                   <Link
                     key={doc.id}
                     href={`/dashboard/docs/${doc.id}`}
-                    className="block rounded-xl border border-border/80 bg-background p-4 transition-shadow hover:shadow-md"
+                    className="kanban-card block rounded-2xl border border-border/60 bg-card-cream/80 p-4 transition-all hover:shadow-md"
                   >
                     <div className="flex items-start justify-between gap-2">
-                      <p className="text-sm font-medium leading-snug">
+                      <p className="text-sm font-medium leading-snug text-ink">
                         {doc.title}
                       </p>
                       <StatusBadge status={doc.status} />
                     </div>
-                    <p className="mt-1 font-mono text-xs text-muted-foreground">
-                      {doc.number}
+                    <p className="mt-1 font-mono text-xs text-ink-muted">
+                      {doc.metadata.documentNumber}
                     </p>
-                    {doc.amount > 0 ? (
-                      <p className="mt-2 text-sm font-semibold">
-                        {formatCurrency(doc.amount)}
+                    {doc.metadata.totalAmount > 0 ? (
+                      <p className="mt-2 text-sm font-semibold text-ink">
+                        {formatCurrency(doc.metadata.totalAmount)}
                       </p>
                     ) : null}
-                    <p className="mt-1 text-xs text-muted-foreground">
-                      {formatDateRange(doc.issuedAt, doc.dueAt)}
+                    <p className="mt-1 text-xs text-ink-muted">
+                      {formatDateRange(
+                        doc.metadata.issueDate,
+                        doc.metadata.dueDate,
+                      )}
                     </p>
                   </Link>
                 ))
               )}
               <Link
                 href={`/dashboard/docs/new/${type}?clientId=${client.id}`}
-                className="mt-1 rounded-lg border border-dashed border-border py-2 text-center text-xs font-medium text-muted-foreground hover:border-primary hover:text-foreground"
+                className="mt-1 rounded-xl border border-dashed border-border/80 py-2.5 text-center text-xs font-medium text-ink-muted transition-colors hover:border-ink/20 hover:bg-ink/[0.03] hover:text-ink"
               >
                 + Add {meta.label.toLowerCase()}
               </Link>

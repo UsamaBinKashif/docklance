@@ -11,8 +11,17 @@ import {
   CardTitle,
 } from '@repo/ui/components/ui/card';
 
+import {
+  applyClientToDocument,
+  DocumentContextSelectors,
+} from '@/components/document-context-selectors';
 import { DocumentPreview } from '@/components/document-preview';
 import { StatusBadge } from '@/components/status-badge';
+import {
+  getContentValue,
+  setContentValue,
+  setDocumentNumber,
+} from '@/lib/document-adapters';
 import {
   DOCUMENT_TYPE_META,
   getFormFieldsForType,
@@ -22,7 +31,8 @@ import {
   computeDocumentAmount,
   getLineItemsFromDoc,
   setLineItemsOnDoc,
-} from '@/lib/document-fields';
+  syncMetadataTotals,
+} from '@/lib/document-content';
 import { DocumentType } from '@repo/shared';
 
 import { MOCK_CLIENTS } from '@/lib/mock-data';
@@ -38,30 +48,16 @@ function groupBySection(fields: FormFieldConfig[]) {
   }, {});
 }
 
-function getFieldValue(doc: DocumentRecord, key: string): string | number {
-  const fields = doc.fields as unknown as Record<string, unknown>;
-  const val = fields[key];
-  if (typeof val === 'number') return val;
-  return String(val ?? '');
-}
-
-function setFieldValue(
+function patchContent(
   doc: DocumentRecord,
   key: string,
-  value: string | number,
+  value: string | number | string[],
 ): DocumentRecord {
-  const next = {
-    ...doc,
-    fields: { ...doc.fields, [key]: value } as DocumentRecord['fields'],
-    updatedAt: new Date().toISOString().slice(0, 10),
-  } as DocumentRecord;
-  return { ...next, amount: computeDocumentAmount(next) };
+  return syncMetadataTotals(setContentValue(doc, key, value));
 }
 
-const inputClass =
-  'mt-2 flex h-10 w-full rounded-xl border border-input bg-background px-3.5 text-sm outline-none transition-shadow focus-visible:ring-2 focus-visible:ring-ring/40';
-const textareaClass =
-  'mt-2 w-full rounded-xl border border-input bg-background px-3.5 py-2.5 text-sm outline-none transition-shadow focus-visible:ring-2 focus-visible:ring-ring/40';
+const inputClass = 'ui-input-box mt-2';
+const textareaClass = 'ui-textarea mt-2';
 
 export function DocumentEditor({
   initialDocument,
@@ -69,7 +65,9 @@ export function DocumentEditor({
   initialDocument: DocumentRecord;
 }) {
   const [doc, setDoc] = useState(initialDocument);
-  const [clientId, setClientId] = useState(doc.clientId);
+  const [clientId, setClientId] = useState(doc.recipientId);
+  const [businessId, setBusinessId] = useState(doc.businessId);
+  const [projectId, setProjectId] = useState(doc.projectId ?? '');
 
   const client = MOCK_CLIENTS.find((c) => c.id === clientId) ?? MOCK_CLIENTS[0];
   if (!client) {
@@ -103,15 +101,16 @@ export function DocumentEditor({
     );
   };
 
-  const previewDoc: DocumentRecord = {
+  const previewDoc: DocumentRecord = syncMetadataTotals({
     ...doc,
-    clientId,
-    amount: computeDocumentAmount(doc),
-  };
+    recipientId: clientId,
+    businessId,
+    projectId: projectId || undefined,
+  });
 
   return (
     <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
-      <div className="flex-1 overflow-y-auto border-r border-border/80 bg-muted/15 px-6 py-8 md:px-8 lg:px-10">
+      <div className="flex-1 overflow-y-auto border-r border-border/50 bg-card-solid/40 px-6 py-8 md:px-8 lg:px-10">
         <div className="mx-auto max-w-2xl space-y-6">
           <div className="flex flex-wrap items-center gap-3">
             <StatusBadge status={doc.status} />
@@ -135,27 +134,30 @@ export function DocumentEditor({
             </select>
           </div>
 
-          <Card className="rounded-2xl shadow-sm">
+          <Card className="ui-card border-0 shadow-[var(--shadow-card)]">
             <CardHeader className="pb-2">
-              <CardTitle>Client</CardTitle>
+              <CardTitle>Context</CardTitle>
             </CardHeader>
             <CardContent>
-              <label className="text-sm font-medium">Bill to</label>
-              <select
-                value={clientId}
-                onChange={(e) => setClientId(e.target.value)}
-                className={inputClass}
-              >
-                {MOCK_CLIENTS.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name} — {c.company}
-                  </option>
-                ))}
-              </select>
+              <DocumentContextSelectors
+                doc={doc}
+                clientId={clientId}
+                businessId={businessId}
+                projectId={projectId}
+                onClientChange={(id) => {
+                  setClientId(id);
+                  setDoc((prev) => applyClientToDocument(prev, id));
+                }}
+                onBusinessChange={(id, nextDoc) => {
+                  setBusinessId(id);
+                  setDoc(syncMetadataTotals(nextDoc));
+                }}
+                onProjectChange={setProjectId}
+              />
             </CardContent>
           </Card>
 
-          <Card className="rounded-2xl shadow-sm">
+          <Card className="ui-card border-0 shadow-[var(--shadow-card)]">
             <CardHeader className="pb-2">
               <CardTitle>{meta.label} metadata</CardTitle>
             </CardHeader>
@@ -173,20 +175,53 @@ export function DocumentEditor({
               <div>
                 <label className="text-sm font-medium">Number</label>
                 <input
-                  value={doc.number}
+                  value={doc.metadata.documentNumber}
                   onChange={(e) =>
-                    setDoc((prev) => ({ ...prev, number: e.target.value }))
+                    setDoc((prev) => setDocumentNumber(prev, e.target.value))
                   }
                   className={cn(inputClass, 'font-mono')}
+                />
+              </div>
+              <div>
+                <label className="text-sm font-medium">Currency</label>
+                <input
+                  value={doc.metadata.currency}
+                  onChange={(e) =>
+                    setDoc((prev) => ({
+                      ...prev,
+                      metadata: { ...prev.metadata, currency: e.target.value },
+                    }))
+                  }
+                  className={inputClass}
                 />
               </div>
               <div>
                 <label className="text-sm font-medium">Issued</label>
                 <input
                   type="date"
-                  value={doc.issuedAt}
+                  value={doc.metadata.issueDate}
                   onChange={(e) =>
-                    setDoc((prev) => ({ ...prev, issuedAt: e.target.value }))
+                    setDoc((prev) => {
+                      const issueDate = e.target.value;
+                      if (prev.type === 'invoice') {
+                        return {
+                          ...prev,
+                          metadata: { ...prev.metadata, issueDate },
+                          content: { ...prev.content, issueDate },
+                        };
+                      }
+                      if (prev.type === 'estimate') {
+                        return {
+                          ...prev,
+                          metadata: { ...prev.metadata, issueDate },
+                          content: { ...prev.content, issueDate },
+                        };
+                      }
+                      return {
+                        ...prev,
+                        metadata: { ...prev.metadata, issueDate },
+                      };
+                    })
                   }
                   className={inputClass}
                 />
@@ -200,9 +235,22 @@ export function DocumentEditor({
                 </label>
                 <input
                   type="date"
-                  value={doc.dueAt ?? ''}
+                  value={doc.metadata.dueDate ?? ''}
                   onChange={(e) =>
-                    setDoc((prev) => ({ ...prev, dueAt: e.target.value }))
+                    setDoc((prev) => {
+                      const dueDate = e.target.value;
+                      if (prev.type === 'invoice') {
+                        return {
+                          ...prev,
+                          metadata: { ...prev.metadata, dueDate },
+                          content: { ...prev.content, dueDate },
+                        };
+                      }
+                      return {
+                        ...prev,
+                        metadata: { ...prev.metadata, dueDate },
+                      };
+                    })
                   }
                   className={inputClass}
                 />
@@ -281,9 +329,9 @@ export function DocumentEditor({
                           {field.label}
                         </label>
                         <select
-                          value={String(getFieldValue(doc, field.key))}
+                          value={String(getContentValue(doc, field.key) ?? '')}
                           onChange={(e) =>
-                            setDoc(setFieldValue(doc, field.key, e.target.value))
+                            setDoc(patchContent(doc, field.key, e.target.value))
                           }
                           className={inputClass}
                         >
@@ -304,9 +352,9 @@ export function DocumentEditor({
                           {field.label}
                         </label>
                         <textarea
-                          value={String(getFieldValue(doc, field.key))}
+                          value={String(getContentValue(doc, field.key) ?? '')}
                           onChange={(e) =>
-                            setDoc(setFieldValue(doc, field.key, e.target.value))
+                            setDoc(patchContent(doc, field.key, e.target.value))
                           }
                           placeholder={field.placeholder}
                           rows={4}
@@ -325,14 +373,10 @@ export function DocumentEditor({
                         <input
                           type="number"
                           min={0}
-                          value={Number(getFieldValue(doc, field.key))}
+                          value={Number(getContentValue(doc, field.key) ?? 0)}
                           onChange={(e) =>
                             setDoc(
-                              setFieldValue(
-                                doc,
-                                field.key,
-                                Number(e.target.value),
-                              ),
+                              patchContent(doc, field.key, Number(e.target.value)),
                             )
                           }
                           className={inputClass}
@@ -349,10 +393,44 @@ export function DocumentEditor({
                         </label>
                         <input
                           type="date"
-                          value={String(getFieldValue(doc, field.key))}
+                          value={String(getContentValue(doc, field.key) ?? '')}
                           onChange={(e) =>
-                            setDoc(setFieldValue(doc, field.key, e.target.value))
+                            setDoc(patchContent(doc, field.key, e.target.value))
                           }
+                          className={inputClass}
+                        />
+                      </div>
+                    );
+                  }
+
+                  if (field.kind === 'string-list') {
+                    const raw = getContentValue(doc, field.key);
+                    const list = Array.isArray(raw)
+                      ? raw
+                      : String(raw ?? '')
+                          .split(',')
+                          .map((s) => s.trim())
+                          .filter(Boolean);
+                    return (
+                      <div key={field.key}>
+                        <label className="text-sm font-medium">
+                          {field.label}
+                        </label>
+                        <input
+                          value={list.join(', ')}
+                          onChange={(e) =>
+                            setDoc(
+                              patchContent(
+                                doc,
+                                field.key,
+                                e.target.value
+                                  .split(',')
+                                  .map((s) => s.trim())
+                                  .filter(Boolean),
+                              ),
+                            )
+                          }
+                          placeholder="Slack, Notion, Figma"
                           className={inputClass}
                         />
                       </div>
@@ -365,9 +443,9 @@ export function DocumentEditor({
                         {field.label}
                       </label>
                       <input
-                        value={String(getFieldValue(doc, field.key))}
+                        value={String(getContentValue(doc, field.key) ?? '')}
                         onChange={(e) =>
-                          setDoc(setFieldValue(doc, field.key, e.target.value))
+                          setDoc(patchContent(doc, field.key, e.target.value))
                         }
                         placeholder={field.placeholder}
                         className={inputClass}
@@ -380,13 +458,15 @@ export function DocumentEditor({
           ))}
 
           <div className="flex flex-wrap gap-3 pb-4">
-            <Button type="button">Save {meta.label.toLowerCase()}</Button>
-            <Button type="button" variant="outline">
-              Download PDF
-            </Button>
-            <Button type="button" variant="outline">
-              Email to client
-            </Button>
+          <button type="button" className="ui-btn-brand">
+            Save {meta.label.toLowerCase()}
+          </button>
+          <button type="button" className="ui-pill border border-border/80 bg-card-solid font-semibold text-ink shadow-sm">
+            Download PDF
+          </button>
+          <button type="button" className="ui-pill border border-border/80 bg-card-solid font-semibold text-ink shadow-sm">
+            Email to client
+          </button>
             <Button
               type="button"
               variant="ghost"
@@ -399,7 +479,7 @@ export function DocumentEditor({
         </div>
       </div>
 
-      <div className="flex w-full flex-col bg-[#F4F3EF]/90 px-6 py-8 dark:bg-muted/20 md:px-8 lg:w-[min(520px,44%)] lg:shrink-0">
+      <div className="flex w-full flex-col bg-card-cream/60 px-6 py-8 md:px-8 lg:w-[min(520px,44%)] lg:shrink-0">
         <div className="mb-6 flex items-center justify-between">
           <p className="text-sm font-semibold">Live preview</p>
           <span className="text-xs text-muted-foreground">

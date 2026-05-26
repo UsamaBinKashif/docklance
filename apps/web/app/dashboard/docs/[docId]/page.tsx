@@ -23,10 +23,10 @@ export default async function EditDocumentPage({
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
       <DashboardHeader
         title={`Edit ${meta.label.toLowerCase()}`}
-        description={`${document.number} · ${document.title}`}
+        description={`${document.metadata.documentNumber} · ${document.title}`}
       />
       <div className="px-6 pt-2">
-        <BackLink href={`/dashboard/clients/${document.clientId}`}>
+        <BackLink href={`/dashboard/clients/${document.recipientId}`}>
           Back to client board
         </BackLink>
       </div>

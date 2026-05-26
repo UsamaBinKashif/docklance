@@ -1,5 +1,6 @@
-import { DocumentType } from '@repo/shared';
+import type { DocumentType } from '@repo/shared';
 
+/** Lifecycle on the base document row (API + list views). */
 export type DocStatus =
   | 'draft'
   | 'sent'
@@ -8,20 +9,23 @@ export type DocStatus =
   | 'past_due'
   | 'signed'
   | 'accepted'
-  | 'expired';
+  | 'expired'
+  | 'rejected';
 
 export type ClientStatus = 'active' | 'lead' | 'archived';
+export type ProjectStatus = 'active' | 'completed' | 'archived';
+export type PaymentStatus = 'draft' | 'sent' | 'paid' | 'overdue';
+export type EstimateApprovalStatus = 'pending' | 'accepted' | 'rejected';
+export type ReviewRequestStatus = 'sent' | 'opened' | 'submitted';
+export type TemplateVisibility = 'private' | 'public';
+export type AiTone = 'formal' | 'friendly' | 'premium';
 
-export interface Client {
-  id: string;
+export interface PartyInfo {
   name: string;
   email: string;
-  company: string;
+  company?: string;
   phone?: string;
-  status: ClientStatus;
-  avatarInitials: string;
-  totalInvoiced: number;
-  activeDocs: number;
+  address?: string;
 }
 
 export interface LineItem {
@@ -31,88 +35,263 @@ export interface LineItem {
   unitPrice: number;
 }
 
-/** Post-work bill — IRS/client AP fields (invoice #, due date, tax ID, line items) */
-export interface InvoiceFields {
-  contractReference: string;
-  lineItems: LineItem[];
-  taxRatePercent: number;
-  paymentTerms: string;
-  paymentInstructions: string;
-  lateFeePolicy: string;
-  taxIdentifier: string;
-  footerNotes: string;
+export interface CustomField {
+  key: string;
+  value: string;
 }
 
-/** Non-binding quote — validity, assumptions, exclusions, deposit */
-export interface EstimateFields {
-  projectReference: string;
-  lineItems: LineItem[];
-  validityNote: string;
-  assumptions: string;
-  exclusions: string;
-  depositTerms: string;
+export interface DocumentMetadata {
+  documentNumber: string;
+  currency: string;
+  issueDate: string;
+  dueDate?: string;
+  totalAmount: number;
+  logoUrl?: string;
+  projectReference?: string;
+  purchaseOrderNumber?: string;
+  customFields?: CustomField[];
 }
 
-/** Sales pitch — problem, approach, deliverables, timeline, investment */
-export interface ProposalFields {
-  problemStatement: string;
-  approach: string;
-  deliverables: string;
-  timelinePhases: string;
-  pricingLineItems: LineItem[];
-  investmentSummary: string;
-  whyYou: string;
-  nextSteps: string;
-  termsRevisions: string;
-}
-
-/** Binding contract — services, compensation, IP, legal clauses */
-export interface AgreementFields {
-  servicesDescription: string;
-  compensationType: string;
-  rateOrFee: string;
-  paymentSchedule: string;
-  ipOwnership: string;
-  confidentiality: string;
-  terminationNotice: string;
-  governingLaw: string;
-  liabilityLimit: string;
-}
-
-/** Client kickoff — checklist, SOW, billing workflow (no pricing table) */
-export interface OnboardingFields {
-  kickoffDate: string;
-  billingContact: string;
-  invoicingProcess: string;
-  poRequired: string;
-  checklist: string;
-  sowDeliverables: string;
-  acceptanceCriteria: string;
-  accessRequirements: string;
-  internalNotes: string;
-}
-
-interface DocumentBase {
+export interface DocumentBase {
   id: string;
-  clientId: string;
+  type: DocumentType;
   title: string;
-  number: string;
+  senderId: string;
+  recipientId: string;
+  businessId: string;
+  projectId?: string;
   status: DocStatus;
-  amount: number;
-  issuedAt: string;
-  dueAt?: string;
+  createdAt: string;
+  updatedAt: string;
+  metadata: DocumentMetadata;
+}
+
+/** Multiple brands per freelancer (Fluid, Zysotec, …). */
+export interface Business {
+  id: string;
+  ownerId: string;
+  name: string;
+  legalName?: string;
+  logoUrl?: string;
+  email: string;
+  phone?: string;
+  address?: string;
+  website?: string;
+  taxId?: string;
+  defaultCurrency: string;
+  paymentInstructions?: string;
+  isDefault: boolean;
+}
+
+export interface Project {
+  id: string;
+  businessId: string;
+  clientId: string;
+  name: string;
+  description?: string;
+  status: ProjectStatus;
+  createdAt: string;
   updatedAt: string;
 }
 
+export interface Client {
+  id: string;
+  name: string;
+  email: string;
+  company: string;
+  phone?: string;
+  address?: string;
+  status: ClientStatus;
+  avatarInitials: string;
+  totalInvoiced: number;
+  activeDocs: number;
+}
+
+export interface ContractParty {
+  role: 'freelancer' | 'client';
+  name: string;
+  email: string;
+  company?: string;
+  signedAt?: string;
+}
+
+export interface ContractSignature {
+  partyRole: 'freelancer' | 'client';
+  signedAt?: string;
+  signatureLabel: string;
+}
+
+export interface Milestone {
+  id: string;
+  title: string;
+  dueDate?: string;
+  amount?: number;
+}
+
+export interface InvoiceContent {
+  invoiceNumber: string;
+  issueDate: string;
+  dueDate: string;
+  sender: PartyInfo;
+  recipient: PartyInfo;
+  lineItems: LineItem[];
+  totalAmount: number;
+  currency: string;
+  paymentStatus: PaymentStatus;
+  taxRate?: number;
+  discount?: number;
+  notes?: string;
+  footerMessage?: string;
+  paymentInstructions?: string;
+  lateFeePolicy?: string;
+  logoUrl?: string;
+  projectReference?: string;
+  purchaseOrderNumber?: string;
+  customFields?: CustomField[];
+}
+
+export interface EstimateContent {
+  estimateNumber: string;
+  issueDate: string;
+  sender: PartyInfo;
+  recipient: PartyInfo;
+  lineItems: LineItem[];
+  estimatedTotal: number;
+  currency: string;
+  validityPeriod: string;
+  discount?: number;
+  taxEstimate?: number;
+  assumptions?: string;
+  exclusions?: string;
+  timelineEstimate?: string;
+  approvalStatus?: EstimateApprovalStatus;
+  notes?: string;
+  signatureBlock?: string;
+}
+
+export interface AgreementContent {
+  contractTitle: string;
+  parties: ContractParty[];
+  effectiveDate: string;
+  scopeOfWork: string;
+  paymentTerms: string;
+  deliverables: string;
+  revisionPolicy: string;
+  terminationClause: string;
+  jurisdiction: string;
+  signatures: ContractSignature[];
+  milestones?: Milestone[];
+  confidentialityClause?: string;
+  intellectualPropertyRights?: string;
+  latePaymentPenalties?: string;
+  communicationPolicy?: string;
+  workingHours?: string;
+  disputeResolutionMethod?: string;
+  customClauses?: string[];
+  attachments?: string[];
+}
+
+export interface ProposalContent {
+  proposalTitle: string;
+  clientInfo: string;
+  problemStatement: string;
+  proposedSolution: string;
+  scopeOfWork: string;
+  pricingSummary: string;
+  timeline: string;
+  deliverables: string;
+  callToAction: string;
+  pricingLineItems: LineItem[];
+  caseStudies?: string;
+  testimonials?: string;
+  teamIntroduction?: string;
+  assumptions?: string;
+  risks?: string;
+  comparisonOptions?: string;
+  faq?: string;
+  visuals?: string;
+  appendix?: string;
+}
+
+export interface OnboardingContent {
+  welcomeTitle: string;
+  clientName: string;
+  projectOverview: string;
+  nextSteps: string;
+  communicationChannels: string;
+  timelineOverview: string;
+  toolsUsed: string[];
+  teamIntroduction?: string;
+  projectMilestones?: string;
+  fileSubmissionInstructions?: string;
+  meetingSchedule?: string;
+  expectations?: string;
+  responseTimePolicy?: string;
+  resourcesLinks?: string;
+  faq?: string;
+}
+
 export type DocumentRecord =
-  | (DocumentBase & { type: typeof DocumentType.INVOICE; fields: InvoiceFields })
-  | (DocumentBase & { type: typeof DocumentType.ESTIMATE; fields: EstimateFields })
-  | (DocumentBase & { type: typeof DocumentType.PROPOSAL; fields: ProposalFields })
-  | (DocumentBase & { type: typeof DocumentType.AGREEMENT; fields: AgreementFields })
-  | (DocumentBase & {
-      type: typeof DocumentType.ONBOARDING;
-      fields: OnboardingFields;
-    });
+  | (DocumentBase & { type: 'invoice'; content: InvoiceContent })
+  | (DocumentBase & { type: 'estimate'; content: EstimateContent })
+  | (DocumentBase & { type: 'proposal'; content: ProposalContent })
+  | (DocumentBase & { type: 'agreement'; content: AgreementContent })
+  | (DocumentBase & { type: 'onboarding'; content: OnboardingContent });
+
+/** Internal — testimonial request (not a client PDF doc). */
+export interface ReviewRequest {
+  id: string;
+  requestId: string;
+  clientName: string;
+  freelancerId: string;
+  clientId?: string;
+  projectId?: string;
+  requestMessage: string;
+  reviewLink: string;
+  status: ReviewRequestStatus;
+  ratingPrompt?: string;
+  projectReference?: string;
+  reminderSchedule?: string;
+  personalizedMessage?: string;
+  emailTemplateUsed?: string;
+  createdAt: string;
+}
+
+/** Meta record for AI drafts (promote to Document or discard). */
+export interface AiGeneration {
+  id: string;
+  documentType: DocumentType;
+  generatedContent: string;
+  inputPrompt: string;
+  userId: string;
+  createdAt: string;
+  tone?: AiTone;
+  industryContext?: string;
+  confidenceScore?: number;
+  revisionHistory?: string[];
+  templateUsedId?: string;
+}
+
+export interface TemplateBlockSchema {
+  version: 1;
+  sections: { id: string; title: string; fieldKeys: string[] }[];
+}
+
+export interface DocumentTemplate {
+  id: string;
+  templateName: string;
+  documentType: DocumentType;
+  structure: TemplateBlockSchema;
+  ownerId: string;
+  visibility: TemplateVisibility;
+  description?: string;
+  tags?: string[];
+  previewUrl?: string;
+  usageCount?: number;
+  rating?: number;
+  aiOptimized?: boolean;
+  category?: string;
+}
 
 export interface DashboardMetrics {
   totalInvoiced: number;

@@ -6,7 +6,8 @@ export type FieldKind =
   | 'date'
   | 'textarea'
   | 'select'
-  | 'line-items';
+  | 'line-items'
+  | 'string-list';
 
 export interface FormFieldConfig {
   key: string;
@@ -23,86 +24,81 @@ export interface DocumentTypeMeta {
   plural: string;
   description: string;
   createLabel: string;
-  columnClass: string;
 }
+
+export const KANBAN_COLUMN_HEADER_CLASS =
+  'border-b border-border/80 bg-card-cream/90';
 
 export const DOCUMENT_TYPE_META: Record<DocumentType, DocumentTypeMeta> = {
   [DocumentType.INVOICE]: {
     label: 'Invoice',
     plural: 'Invoices',
     description:
-      'Bill for completed work — line items, due date, tax ID, and payment instructions.',
+      'Bill for completed work — line items, tax, payment status, and instructions.',
     createLabel: 'Create invoice',
-    columnClass: 'bg-primary/15 border-primary/25',
   },
   [DocumentType.ESTIMATE]: {
     label: 'Estimate',
     plural: 'Estimates',
     description:
-      'Non-binding quote with validity period, assumptions, and deposit terms.',
+      'Non-binding quote with validity, assumptions, exclusions, and approval status.',
     createLabel: 'Create estimate',
-    columnClass: 'bg-amber-500/10 border-amber-500/25',
   },
   [DocumentType.PROPOSAL]: {
     label: 'Proposal',
     plural: 'Proposals',
     description:
-      'Win the project — problem, approach, deliverables, timeline, and investment.',
+      'Win the project — problem, solution, scope, timeline, pricing, and CTA.',
     createLabel: 'Create proposal',
-    columnClass: 'bg-violet-500/10 border-violet-500/25',
   },
   [DocumentType.AGREEMENT]: {
     label: 'Agreement',
     plural: 'Agreements',
     description:
-      'Binding contract — services, compensation, IP, confidentiality, termination.',
+      'Binding contract — scope, payment, deliverables, legal clauses, signatures.',
     createLabel: 'Create agreement',
-    columnClass: 'bg-emerald-500/10 border-emerald-500/25',
   },
   [DocumentType.ONBOARDING]: {
     label: 'Onboarding doc',
     plural: 'Onboarding',
     description:
-      'Kickoff checklist — tax forms, SOW, billing contact, PO, and access.',
+      'Welcome pack — overview, next steps, channels, tools, and expectations.',
     createLabel: 'Create onboarding doc',
-    columnClass: 'bg-rose-500/10 border-rose-500/25',
   },
 };
 
-/** Distinct field sets per document type (no shared mega-schema) */
 export function getFormFieldsForType(type: DocumentType): FormFieldConfig[] {
   switch (type) {
     case DocumentType.INVOICE:
       return [
         {
-          key: 'contractReference',
-          label: 'Contract / SOW reference',
-          kind: 'text',
-          section: 'References',
-          placeholder: 'SOW-2026-014',
-          required: true,
-        },
-        {
           key: 'lineItems',
-          label: 'Billable line items',
+          label: 'Line items',
           kind: 'line-items',
           section: 'Line items',
         },
         {
-          key: 'taxRatePercent',
+          key: 'taxRate',
           label: 'Tax rate (%)',
           kind: 'number',
           section: 'Totals',
         },
         {
-          key: 'paymentTerms',
-          label: 'Payment terms',
+          key: 'discount',
+          label: 'Discount',
+          kind: 'number',
+          section: 'Totals',
+        },
+        {
+          key: 'paymentStatus',
+          label: 'Payment status',
           kind: 'select',
           section: 'Payment',
           options: [
-            { value: 'Due on receipt', label: 'Due on receipt' },
-            { value: 'Net 15', label: 'Net 15' },
-            { value: 'Net 30', label: 'Net 30' },
+            { value: 'draft', label: 'Draft' },
+            { value: 'sent', label: 'Sent' },
+            { value: 'paid', label: 'Paid' },
+            { value: 'overdue', label: 'Overdue' },
           ],
         },
         {
@@ -110,7 +106,6 @@ export function getFormFieldsForType(type: DocumentType): FormFieldConfig[] {
           label: 'Payment instructions',
           kind: 'textarea',
           section: 'Payment',
-          placeholder: 'ACH, PayPal, or check payable to…',
         },
         {
           key: 'lateFeePolicy',
@@ -119,15 +114,26 @@ export function getFormFieldsForType(type: DocumentType): FormFieldConfig[] {
           section: 'Payment',
         },
         {
-          key: 'taxIdentifier',
-          label: 'Tax ID (EIN / SSN note)',
+          key: 'projectReference',
+          label: 'Project / SOW reference',
           kind: 'text',
-          section: 'Tax',
-          placeholder: 'EIN 12-3456789',
+          section: 'References',
         },
         {
-          key: 'footerNotes',
-          label: 'Footer notes',
+          key: 'purchaseOrderNumber',
+          label: 'Purchase order #',
+          kind: 'text',
+          section: 'References',
+        },
+        {
+          key: 'notes',
+          label: 'Notes',
+          kind: 'textarea',
+          section: 'Footer',
+        },
+        {
+          key: 'footerMessage',
+          label: 'Footer message',
           kind: 'textarea',
           section: 'Footer',
         },
@@ -135,24 +141,28 @@ export function getFormFieldsForType(type: DocumentType): FormFieldConfig[] {
     case DocumentType.ESTIMATE:
       return [
         {
-          key: 'projectReference',
-          label: 'Project reference',
-          kind: 'text',
-          section: 'Quote details',
-          required: true,
-        },
-        {
           key: 'lineItems',
           label: 'Quoted line items',
           kind: 'line-items',
           section: 'Pricing',
         },
         {
-          key: 'validityNote',
+          key: 'validityPeriod',
           label: 'Validity period',
           kind: 'textarea',
           section: 'Terms',
-          placeholder: 'Valid 30 days from issue date…',
+          required: true,
+        },
+        {
+          key: 'approvalStatus',
+          label: 'Approval status',
+          kind: 'select',
+          section: 'Terms',
+          options: [
+            { value: 'pending', label: 'Pending' },
+            { value: 'accepted', label: 'Accepted' },
+            { value: 'rejected', label: 'Rejected' },
+          ],
         },
         {
           key: 'assumptions',
@@ -162,20 +172,56 @@ export function getFormFieldsForType(type: DocumentType): FormFieldConfig[] {
         },
         {
           key: 'exclusions',
-          label: 'Exclusions (out of scope)',
+          label: 'Exclusions',
           kind: 'textarea',
           section: 'Terms',
         },
         {
-          key: 'depositTerms',
-          label: 'Deposit / schedule',
+          key: 'timelineEstimate',
+          label: 'Timeline estimate',
           kind: 'textarea',
           section: 'Terms',
-          placeholder: '50% deposit to begin work…',
+        },
+        {
+          key: 'discount',
+          label: 'Discount',
+          kind: 'number',
+          section: 'Pricing',
+        },
+        {
+          key: 'taxEstimate',
+          label: 'Tax estimate',
+          kind: 'number',
+          section: 'Pricing',
+        },
+        {
+          key: 'notes',
+          label: 'Notes',
+          kind: 'textarea',
+          section: 'Terms',
+        },
+        {
+          key: 'signatureBlock',
+          label: 'Signature block',
+          kind: 'textarea',
+          section: 'Sign-off',
         },
       ];
     case DocumentType.PROPOSAL:
       return [
+        {
+          key: 'proposalTitle',
+          label: 'Proposal title',
+          kind: 'text',
+          section: 'Header',
+          required: true,
+        },
+        {
+          key: 'clientInfo',
+          label: 'Client info block',
+          kind: 'textarea',
+          section: 'Header',
+        },
         {
           key: 'problemStatement',
           label: 'Problem statement',
@@ -184,23 +230,32 @@ export function getFormFieldsForType(type: DocumentType): FormFieldConfig[] {
           required: true,
         },
         {
-          key: 'approach',
-          label: 'Your approach',
+          key: 'proposedSolution',
+          label: 'Proposed solution',
           kind: 'textarea',
           section: 'Overview',
+          required: true,
         },
         {
-          key: 'deliverables',
-          label: 'Deliverables (numbered)',
+          key: 'scopeOfWork',
+          label: 'Scope of work',
           kind: 'textarea',
           section: 'Scope',
           required: true,
         },
         {
-          key: 'timelinePhases',
-          label: 'Timeline & phases',
+          key: 'deliverables',
+          label: 'Deliverables',
+          kind: 'textarea',
+          section: 'Scope',
+          required: true,
+        },
+        {
+          key: 'timeline',
+          label: 'Timeline',
           kind: 'textarea',
           section: 'Timeline',
+          required: true,
         },
         {
           key: 'pricingLineItems',
@@ -209,90 +264,122 @@ export function getFormFieldsForType(type: DocumentType): FormFieldConfig[] {
           section: 'Investment',
         },
         {
-          key: 'investmentSummary',
-          label: 'Investment summary',
+          key: 'pricingSummary',
+          label: 'Pricing summary',
           kind: 'text',
           section: 'Investment',
-          placeholder: 'Total: $12,500 fixed',
+          required: true,
         },
         {
-          key: 'whyYou',
-          label: 'Why you',
-          kind: 'textarea',
-          section: 'Qualifications',
-        },
-        {
-          key: 'nextSteps',
-          label: 'Next steps (CTA)',
+          key: 'callToAction',
+          label: 'Call to action',
           kind: 'textarea',
           section: 'Close',
+          required: true,
         },
         {
-          key: 'termsRevisions',
-          label: 'Terms & revisions',
+          key: 'assumptions',
+          label: 'Assumptions',
           kind: 'textarea',
-          section: 'Terms',
+          section: 'Optional',
+        },
+        {
+          key: 'risks',
+          label: 'Risks',
+          kind: 'textarea',
+          section: 'Optional',
+        },
+        {
+          key: 'caseStudies',
+          label: 'Case studies',
+          kind: 'textarea',
+          section: 'Optional',
+        },
+        {
+          key: 'testimonials',
+          label: 'Testimonials',
+          kind: 'textarea',
+          section: 'Optional',
+        },
+        {
+          key: 'faq',
+          label: 'FAQ',
+          kind: 'textarea',
+          section: 'Optional',
         },
       ];
     case DocumentType.AGREEMENT:
       return [
         {
-          key: 'servicesDescription',
-          label: 'Services description',
+          key: 'contractTitle',
+          label: 'Contract title',
+          kind: 'text',
+          section: 'Parties',
+          required: true,
+        },
+        {
+          key: 'scopeOfWork',
+          label: 'Scope of work',
           kind: 'textarea',
           section: 'Services',
           required: true,
         },
         {
-          key: 'compensationType',
-          label: 'Compensation type',
-          kind: 'select',
-          section: 'Compensation',
-          options: [
-            { value: 'hourly', label: 'Hourly rate' },
-            { value: 'fixed', label: 'Fixed fee' },
-            { value: 'retainer', label: 'Monthly retainer' },
-          ],
-        },
-        {
-          key: 'rateOrFee',
-          label: 'Rate / fee amount',
-          kind: 'text',
-          section: 'Compensation',
-        },
-        {
-          key: 'paymentSchedule',
-          label: 'Payment schedule',
+          key: 'paymentTerms',
+          label: 'Payment terms',
           kind: 'textarea',
-          section: 'Compensation',
+          section: 'Commercial',
+          required: true,
         },
         {
-          key: 'ipOwnership',
-          label: 'IP / work product',
+          key: 'deliverables',
+          label: 'Deliverables',
+          kind: 'textarea',
+          section: 'Services',
+          required: true,
+        },
+        {
+          key: 'revisionPolicy',
+          label: 'Revision policy',
+          kind: 'textarea',
+          section: 'Services',
+          required: true,
+        },
+        {
+          key: 'terminationClause',
+          label: 'Termination clause',
           kind: 'textarea',
           section: 'Legal',
+          required: true,
         },
         {
-          key: 'confidentiality',
-          label: 'Confidentiality',
-          kind: 'textarea',
-          section: 'Legal',
-        },
-        {
-          key: 'terminationNotice',
-          label: 'Termination',
-          kind: 'textarea',
-          section: 'Legal',
-        },
-        {
-          key: 'governingLaw',
-          label: 'Governing law',
+          key: 'jurisdiction',
+          label: 'Jurisdiction',
           kind: 'text',
           section: 'Legal',
+          required: true,
         },
         {
-          key: 'liabilityLimit',
-          label: 'Liability cap',
+          key: 'confidentialityClause',
+          label: 'Confidentiality (NDA)',
+          kind: 'textarea',
+          section: 'Legal',
+        },
+        {
+          key: 'intellectualPropertyRights',
+          label: 'Intellectual property',
+          kind: 'textarea',
+          section: 'Legal',
+        },
+        {
+          key: 'latePaymentPenalties',
+          label: 'Late payment penalties',
+          kind: 'textarea',
+          section: 'Commercial',
+        },
+        {
+          key: 'disputeResolutionMethod',
+          label: 'Dispute resolution',
           kind: 'textarea',
           section: 'Legal',
         },
@@ -300,61 +387,77 @@ export function getFormFieldsForType(type: DocumentType): FormFieldConfig[] {
     case DocumentType.ONBOARDING:
       return [
         {
-          key: 'kickoffDate',
-          label: 'Kickoff date',
-          kind: 'date',
-          section: 'Kickoff',
-        },
-        {
-          key: 'billingContact',
-          label: 'Billing contact',
+          key: 'welcomeTitle',
+          label: 'Welcome title',
           kind: 'text',
-          section: 'Billing',
+          section: 'Welcome',
           required: true,
         },
         {
-          key: 'invoicingProcess',
-          label: 'Invoicing process',
-          kind: 'textarea',
-          section: 'Billing',
-        },
-        {
-          key: 'poRequired',
-          label: 'PO required?',
+          key: 'clientName',
+          label: 'Client name',
           kind: 'text',
-          section: 'Billing',
-          placeholder: 'Yes — PO-88421',
-        },
-        {
-          key: 'checklist',
-          label: 'Compliance checklist',
-          kind: 'textarea',
-          section: 'Checklist',
+          section: 'Welcome',
           required: true,
         },
         {
-          key: 'sowDeliverables',
-          label: 'SOW deliverables',
+          key: 'projectOverview',
+          label: 'Project overview',
           kind: 'textarea',
-          section: 'Deliverables',
+          section: 'Overview',
+          required: true,
         },
         {
-          key: 'acceptanceCriteria',
-          label: 'Acceptance criteria',
+          key: 'nextSteps',
+          label: 'Next steps',
           kind: 'textarea',
-          section: 'Deliverables',
+          section: 'Overview',
+          required: true,
         },
         {
-          key: 'accessRequirements',
-          label: 'Access & assets',
+          key: 'communicationChannels',
+          label: 'Communication channels',
           kind: 'textarea',
-          section: 'Access',
+          section: 'Communication',
+          required: true,
         },
         {
-          key: 'internalNotes',
-          label: 'Internal notes',
+          key: 'timelineOverview',
+          label: 'Timeline overview',
           kind: 'textarea',
-          section: 'Notes',
+          section: 'Timeline',
+          required: true,
+        },
+        {
+          key: 'toolsUsed',
+          label: 'Tools used (comma-separated)',
+          kind: 'string-list',
+          section: 'Tools',
+          required: true,
+        },
+        {
+          key: 'expectations',
+          label: 'Expectations',
+          kind: 'textarea',
+          section: 'Policies',
+        },
+        {
+          key: 'responseTimePolicy',
+          label: 'Response time policy',
+          kind: 'textarea',
+          section: 'Policies',
+        },
+        {
+          key: 'resourcesLinks',
+          label: 'Resource links',
+          kind: 'textarea',
+          section: 'Resources',
+        },
+        {
+          key: 'faq',
+          label: 'FAQ',
+          kind: 'textarea',
+          section: 'Resources',
         },
       ];
     default:

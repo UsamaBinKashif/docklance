@@ -34,6 +34,7 @@ Humans: update **Open Questions** and **Architecture Decisions** when you resolv
 - [x] **Local infra** — `docker-compose.yml` (Postgres 16 + Redis 7)
 - [x] **Web API wiring** — `apps/web/lib/env.ts`, `NEXT_PUBLIC_API_URL` in `.env.example`
 - [x] **Web UI shell (mock data)** — Landing (`/`), sign-in/sign-up → `/dashboard`, bento dashboard layout, clients + kanban, per-type document fields, split editor + preview, settings
+- [x] **Document engine model (frontend + `docs/notes.md`)** — Base doc (`metadata` + `content`), businesses (Fluid/Zysotec), projects, business/project selectors on editor, `/dashboard/businesses`, `/dashboard/projects`
 
 ---
 
@@ -46,7 +47,7 @@ Humans: update **Open Questions** and **Architecture Decisions** when you resolv
 ## Next Up
 
 1. **Auth unit (first vertical slice)** — Register/login/refresh per [architecture.md](./architecture.md); `RefreshToken` model + JWT module; replace mock sign-in redirect.
-2. **Clients & documents API** — Replace `apps/web/lib/mock-data.ts` with REST calls; persist document field snapshots.
+2. **Clients & documents API** — Implement per [`docs/notes.md`](./notes.md): `Business`, `Project`, `Document` (metadata + content JSON); replace `apps/web/lib/mock-data.ts`.
 3. **Redis / BullMQ skeleton** — Queue module stub when first async unit (email) starts.
 
 ---
@@ -84,7 +85,7 @@ Humans: update **Open Questions** and **Architecture Decisions** when you resolv
 
 ## Session Notes
 
-**Last updated:** 2026-05-23 (Web UI shell: landing, dashboard, clients kanban, document editor with mock data)
+**Last updated:** 2026-05-23 (Crextio-inspired UI: top pill nav, canvas + cream/gold shell, per-type doc fields)
 
 **Repository state:** Turborepo with `apps/web`, `apps/api`, `packages/ui`, `packages/shared`. Web routes: `/`, `/sign-in`, `/sign-up`, `/dashboard/*` (clients, docs create/edit, settings). Distinct field schemas per document type in `apps/web/lib/types.ts` + `document-config.ts`. Mock data in `apps/web/lib/mock-data.ts`. Community UI removed from web (product docs may still mention templates for future API).
 

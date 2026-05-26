@@ -14,10 +14,14 @@ export default async function NewDocumentPage({
   searchParams,
 }: {
   params: Promise<{ type: string }>;
-  searchParams: Promise<{ clientId?: string }>;
+  searchParams: Promise<{
+    clientId?: string;
+    businessId?: string;
+    projectId?: string;
+  }>;
 }) {
   const { type } = await params;
-  const { clientId } = await searchParams;
+  const { clientId, businessId, projectId } = await searchParams;
 
   if (!VALID_TYPES.has(type)) {
     notFound();
@@ -25,7 +29,11 @@ export default async function NewDocumentPage({
 
   const docType = type as DocumentType;
   const meta = DOCUMENT_TYPE_META[docType];
-  const document = createBlankDocument(docType, clientId);
+  const document = createBlankDocument(docType, {
+    clientId,
+    businessId,
+    projectId,
+  });
 
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden">

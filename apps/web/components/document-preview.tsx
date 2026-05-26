@@ -3,8 +3,9 @@
 import { DocumentType } from '@repo/shared';
 
 import { DOCUMENT_TYPE_META } from '@/lib/document-config';
-import { computeDocumentAmount, getLineItemsFromDoc } from '@/lib/document-fields';
-import { MOCK_USER } from '@/lib/mock-data';
+import { partyFromSnapshot } from '@/lib/document-adapters';
+import { computeDocumentAmount, getLineItemsFromDoc } from '@/lib/document-content';
+import { getBusinessById } from '@/lib/mock-data';
 import type { Client, DocumentRecord } from '@/lib/types';
 import { formatCurrency, formatDateRange, lineItemsTotal } from '@/lib/utils';
 
@@ -25,7 +26,11 @@ function PreviewSection({
   );
 }
 
-function LineItemsTable({ items }: { items: ReturnType<typeof getLineItemsFromDoc> }) {
+function LineItemsTable({
+  items,
+}: {
+  items: ReturnType<typeof getLineItemsFromDoc>;
+}) {
   if (!items?.some((li) => li.description || li.unitPrice > 0)) return null;
   return (
     <table className="mt-6 w-full text-sm">
@@ -61,21 +66,40 @@ export function DocumentPreview({
   client: Client;
 }) {
   const meta = DOCUMENT_TYPE_META[document.type];
+  const business = getBusinessById(document.businessId);
   const lineItems = getLineItemsFromDoc(document);
   const subtotal = lineItems ? lineItemsTotal(lineItems) : 0;
   const total = computeDocumentAmount(document);
+  const sender =
+    document.type === 'invoice' || document.type === 'estimate'
+      ? document.content.sender
+      : null;
+  const recipient =
+    document.type === 'invoice' || document.type === 'estimate'
+      ? document.content.recipient
+      : null;
 
   return (
-    <div className="mx-auto max-w-lg rounded-2xl border border-border/80 bg-card p-8 shadow-md">
+    <div className="mx-auto max-w-lg rounded-[var(--radius-card)] border border-border/60 bg-card-solid p-8 shadow-[var(--shadow-card)]">
       <div className="flex items-start justify-between gap-4 border-b border-border pb-6">
-        <div>
-          <p className="text-lg font-bold">{MOCK_USER.businessName}</p>
-          <p className="text-xs text-muted-foreground">{MOCK_USER.email}</p>
+        <div className="flex items-start gap-3">
+          {document.metadata.logoUrl ? (
+            <div
+              className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-[#ffd24d]/20 text-xs font-bold text-[#3a2d09]"
+              title={business?.name}
+            >
+              {business?.name.slice(0, 2).toUpperCase()}
+            </div>
+          ) : null}
+          <div>
+            <p className="text-lg font-bold">{business?.name ?? 'Business'}</p>
+            <p className="text-xs text-muted-foreground">{business?.email}</p>
+          </div>
         </div>
         <div className="text-right">
           <p className="text-xl font-bold tracking-tight">{meta.label}</p>
           <p className="font-mono text-sm text-muted-foreground">
-            {document.number}
+            {document.metadata.documentNumber}
           </p>
         </div>
       </div>
@@ -85,35 +109,56 @@ export function DocumentPreview({
           <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
             From
           </p>
-          <p className="mt-1.5 font-medium">{MOCK_USER.businessName}</p>
-          <p className="text-muted-foreground">{MOCK_USER.email}</p>
+          {sender ? (
+            <p className="mt-1.5 whitespace-pre-wrap text-sm">
+              {partyFromSnapshot(sender)}
+            </p>
+          ) : (
+            <>
+              <p className="mt-1.5 font-medium">{business?.name}</p>
+              <p className="text-muted-foreground">{business?.email}</p>
+            </>
+          )}
         </div>
         <div>
           <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
             To
           </p>
-          <p className="mt-1.5 font-medium">{client.name}</p>
-          <p className="text-muted-foreground">{client.email}</p>
-          <p className="text-muted-foreground">{client.company}</p>
+          {recipient ? (
+            <p className="mt-1.5 whitespace-pre-wrap text-sm">
+              {partyFromSnapshot(recipient)}
+            </p>
+          ) : (
+            <>
+              <p className="mt-1.5 font-medium">{client.name}</p>
+              <p className="text-muted-foreground">{client.email}</p>
+              <p className="text-muted-foreground">{client.company}</p>
+            </>
+          )}
         </div>
       </div>
 
       <p className="mt-4 text-sm text-muted-foreground">
-        {formatDateRange(document.issuedAt, document.dueAt)}
+        {formatDateRange(
+          document.metadata.issueDate,
+          document.metadata.dueDate,
+        )}
       </p>
 
       {document.type === DocumentType.INVOICE && (
         <>
-          <PreviewSection title="Reference">
-            {document.fields.contractReference || '—'}
-          </PreviewSection>
+          {document.content.projectReference && (
+            <PreviewSection title="Reference">
+              {document.content.projectReference}
+            </PreviewSection>
+          )}
           <LineItemsTable items={lineItems} />
           {subtotal > 0 && (
             <div className="mt-4 flex justify-end border-t border-border pt-4 text-right">
-              {document.fields.taxRatePercent > 0 && (
+              {document.content.taxRate != null && document.content.taxRate > 0 && (
                 <p className="text-sm text-muted-foreground">
-                  Tax ({document.fields.taxRatePercent}%):{' '}
-                  {formatCurrency(subtotal * (document.fields.taxRatePercent / 100))}
+                  Tax ({document.content.taxRate}%):{' '}
+                  {formatCurrency(subtotal * (document.content.taxRate / 100))}
                 </p>
               )}
               <p className="text-lg font-bold">Total {formatCurrency(total)}</p>
@@ -121,23 +166,15 @@ export function DocumentPreview({
           )}
           <PreviewSection title="Payment">
             <p className="whitespace-pre-wrap">
-              {document.fields.paymentInstructions}
+              {document.content.paymentInstructions ?? '—'}
             </p>
-            <p className="mt-2 text-xs text-muted-foreground">
-              Terms: {document.fields.paymentTerms}
-            </p>
-            {document.fields.lateFeePolicy && (
-              <p className="mt-2 text-xs">{document.fields.lateFeePolicy}</p>
+            {document.content.lateFeePolicy && (
+              <p className="mt-2 text-xs">{document.content.lateFeePolicy}</p>
             )}
           </PreviewSection>
-          {document.fields.taxIdentifier && (
-            <PreviewSection title="Tax ID">
-              {document.fields.taxIdentifier}
-            </PreviewSection>
-          )}
-          {document.fields.footerNotes && (
-            <p className="mt-4 text-xs text-muted-foreground whitespace-pre-wrap">
-              {document.fields.footerNotes}
+          {document.content.notes && (
+            <p className="mt-4 whitespace-pre-wrap text-xs text-muted-foreground">
+              {document.content.notes}
             </p>
           )}
         </>
@@ -145,9 +182,6 @@ export function DocumentPreview({
 
       {document.type === DocumentType.ESTIMATE && (
         <>
-          <PreviewSection title="Project">
-            {document.fields.projectReference}
-          </PreviewSection>
           <LineItemsTable items={lineItems} />
           {subtotal > 0 && (
             <p className="mt-4 text-right text-lg font-bold">
@@ -155,21 +189,22 @@ export function DocumentPreview({
             </p>
           )}
           <PreviewSection title="Validity">
-            {document.fields.validityNote}
+            {document.content.validityPeriod}
           </PreviewSection>
-          <PreviewSection title="Assumptions">
-            <p className="whitespace-pre-wrap text-muted-foreground">
-              {document.fields.assumptions}
-            </p>
-          </PreviewSection>
-          <PreviewSection title="Exclusions">
-            <p className="whitespace-pre-wrap text-muted-foreground">
-              {document.fields.exclusions}
-            </p>
-          </PreviewSection>
-          <PreviewSection title="Deposit">
-            {document.fields.depositTerms}
-          </PreviewSection>
+          {document.content.assumptions && (
+            <PreviewSection title="Assumptions">
+              <p className="whitespace-pre-wrap text-muted-foreground">
+                {document.content.assumptions}
+              </p>
+            </PreviewSection>
+          )}
+          {document.content.exclusions && (
+            <PreviewSection title="Exclusions">
+              <p className="whitespace-pre-wrap text-muted-foreground">
+                {document.content.exclusions}
+              </p>
+            </PreviewSection>
+          )}
         </>
       )}
 
@@ -177,108 +212,70 @@ export function DocumentPreview({
         <>
           <PreviewSection title="The challenge">
             <p className="whitespace-pre-wrap">
-              {document.fields.problemStatement}
+              {document.content.problemStatement}
             </p>
           </PreviewSection>
-          <PreviewSection title="Approach">
-            <p className="whitespace-pre-wrap">{document.fields.approach}</p>
+          <PreviewSection title="Solution">
+            <p className="whitespace-pre-wrap">
+              {document.content.proposedSolution}
+            </p>
           </PreviewSection>
           <PreviewSection title="Deliverables">
-            <p className="whitespace-pre-wrap">{document.fields.deliverables}</p>
+            <p className="whitespace-pre-wrap">{document.content.deliverables}</p>
           </PreviewSection>
           <PreviewSection title="Timeline">
-            <p className="whitespace-pre-wrap">{document.fields.timelinePhases}</p>
+            <p className="whitespace-pre-wrap">{document.content.timeline}</p>
           </PreviewSection>
           <LineItemsTable items={lineItems} />
           <PreviewSection title="Investment">
-            {document.fields.investmentSummary}
+            {document.content.pricingSummary}
           </PreviewSection>
-          {document.fields.whyYou && (
-            <PreviewSection title="Why us">
-              <p className="whitespace-pre-wrap">{document.fields.whyYou}</p>
-            </PreviewSection>
-          )}
           <PreviewSection title="Next steps">
-            {document.fields.nextSteps}
+            {document.content.callToAction}
           </PreviewSection>
-          {document.fields.termsRevisions && (
-            <p className="mt-4 text-xs text-muted-foreground whitespace-pre-wrap">
-              {document.fields.termsRevisions}
-            </p>
-          )}
         </>
       )}
 
       {document.type === DocumentType.AGREEMENT && (
         <>
-          <PreviewSection title="Services">
-            <p className="whitespace-pre-wrap">
-              {document.fields.servicesDescription}
-            </p>
+          <PreviewSection title="Title">{document.content.contractTitle}</PreviewSection>
+          <PreviewSection title="Scope">
+            <p className="whitespace-pre-wrap">{document.content.scopeOfWork}</p>
           </PreviewSection>
-          <PreviewSection title="Compensation">
-            <p>
-              {document.fields.compensationType} — {document.fields.rateOrFee}
-            </p>
-            <p className="mt-2 whitespace-pre-wrap text-muted-foreground">
-              {document.fields.paymentSchedule}
-            </p>
+          <PreviewSection title="Payment">
+            <p className="whitespace-pre-wrap">{document.content.paymentTerms}</p>
           </PreviewSection>
-          <PreviewSection title="IP & confidentiality">
-            <p className="whitespace-pre-wrap">{document.fields.ipOwnership}</p>
-            <p className="mt-2 whitespace-pre-wrap text-muted-foreground">
-              {document.fields.confidentiality}
-            </p>
+          <PreviewSection title="Deliverables">
+            <p className="whitespace-pre-wrap">{document.content.deliverables}</p>
           </PreviewSection>
-          <PreviewSection title="Termination">
-            {document.fields.terminationNotice}
+          <PreviewSection title="Jurisdiction">
+            {document.content.jurisdiction}
           </PreviewSection>
-          <PreviewSection title="Governing law">
-            {document.fields.governingLaw}
-          </PreviewSection>
-          {document.fields.liabilityLimit && (
-            <p className="mt-4 text-xs text-muted-foreground">
-              {document.fields.liabilityLimit}
-            </p>
-          )}
         </>
       )}
 
       {document.type === DocumentType.ONBOARDING && (
         <>
-          <PreviewSection title="Kickoff">
-            {document.fields.kickoffDate}
+          <PreviewSection title="Welcome">
+            {document.content.welcomeTitle}
           </PreviewSection>
-          <PreviewSection title="Billing">
-            <p>{document.fields.billingContact}</p>
-            <p className="mt-2 whitespace-pre-wrap text-muted-foreground">
-              {document.fields.invoicingProcess}
-            </p>
-            {document.fields.poRequired && (
-              <p className="mt-2 text-sm">PO: {document.fields.poRequired}</p>
-            )}
+          <PreviewSection title="Overview">
+            <p className="whitespace-pre-wrap">{document.content.projectOverview}</p>
           </PreviewSection>
-          <PreviewSection title="Checklist">
-            <p className="whitespace-pre-wrap">{document.fields.checklist}</p>
+          <PreviewSection title="Next steps">
+            <p className="whitespace-pre-wrap">{document.content.nextSteps}</p>
           </PreviewSection>
-          <PreviewSection title="Deliverables (SOW)">
-            <p className="whitespace-pre-wrap">
-              {document.fields.sowDeliverables}
-            </p>
+          <PreviewSection title="Channels">
+            {document.content.communicationChannels}
           </PreviewSection>
-          <PreviewSection title="Acceptance">
-            {document.fields.acceptanceCriteria}
-          </PreviewSection>
-          <PreviewSection title="Access required">
-            <p className="whitespace-pre-wrap">
-              {document.fields.accessRequirements}
-            </p>
+          <PreviewSection title="Tools">
+            {document.content.toolsUsed.join(', ')}
           </PreviewSection>
         </>
       )}
 
       <p className="mt-10 text-center text-xs text-muted-foreground">
-        {document.title} · {MOCK_USER.businessName}
+        {document.title} · {business?.name}
       </p>
     </div>
   );
